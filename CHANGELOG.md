@@ -5,7 +5,7 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [5.3.0] - 2026-11-28
 
 ### Alterado
 - Os leitores (`read_prices`, `read_stock`, `read_investors`, `read_operations`, `read_sales`, `read_buybacks` e derivados) leem o CSV por `quantilica.analytics.reader.read_csv_resilient` (inclusive em blocos, com `lazy=True`), em vez de `pl.read_csv`/`pl.scan_csv`. A saída não muda (teste contra um golden da leitura anterior); um arquivo em cp1252/latin-1 passa a ser lido, com aviso no log, em vez de falhar.
