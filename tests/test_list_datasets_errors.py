@@ -84,13 +84,39 @@ def test_formato_none_ou_ausente_nao_levanta_e_cai_na_extensao(monkeypatch) -> N
     assert [e["id"] for e in entries] == ["a", "b"]
 
 
-def test_rotulo_trocado_com_extensao_csv_entra(monkeypatch) -> None:
-    entries = _lista(
-        monkeypatch,
-        [{"name": "a", "url": "https://x/a.csv", "format": "CSV-UTF8"}],
-    )
+def test_extensao_csv_so_vale_com_rotulo_vazio(monkeypatch, caplog) -> None:
+    with caplog.at_level(logging.WARNING):
+        entries = _lista(
+            monkeypatch,
+            [
+                {"name": "a", "url": "https://x/a.csv", "format": ""},
+                # rótulo de outro formato: o .csv da URL não vale (dicionário)
+                {"name": "dic", "url": "https://x/dicionario.csv", "format": "XLSX"},
+                {"name": "meta", "url": "https://x/metadados.csv", "format": "DADOS"},
+            ],
+        )
     assert [e["id"] for e in entries] == ["a"]
     assert entries[0]["ext"] == "csv"
+    (aviso,) = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert "metadados.csv" in aviso and "dicionario.csv" in aviso  # ignorados, avisados
+
+
+def test_arquivos_compactados_ignorados_vao_a_info(monkeypatch, caplog) -> None:
+    with caplog.at_level(logging.INFO):
+        entries = _lista(
+            monkeypatch,
+            [
+                {"name": "a", "url": "https://x/a.csv", "format": "CSV"},
+                {"name": "base completa", "url": "https://x/b.gz", "format": "GZ"},
+                {"name": "z", "url": "https://x/z.7z", "format": "7z"},
+                {"name": "t", "url": "https://x/t.tar", "format": "TAR"},
+                {"name": "g", "url": "https://x/g.gz", "format": "gzip"},
+            ],
+        )
+    assert [e["id"] for e in entries] == ["a"]
+    logs = [(r.levelno, r.getMessage()) for r in caplog.records]
+    assert not [m for lvl, m in logs if lvl >= logging.WARNING]
+    assert any("base completa" in m and lvl == logging.INFO for lvl, m in logs)
 
 
 def test_documentacao_ignorada_vai_a_info_sem_warning(monkeypatch, caplog) -> None:

@@ -32,7 +32,23 @@ CSV_FORMATS = frozenset({"CSV", "TEXT/CSV"})
 # com um deles é informativo (INFO); com qualquer outro rótulo, ou sem rótulo, pode
 # ser o CSV com o rótulo trocado e vai a WARNING.
 NON_DATA_FORMATS = frozenset(
-    {"PDF", "XLS", "XLSX", "ODS", "DOC", "DOCX", "ODT", "HTML", "XML", "JSON", "ZIP"}
+    {
+        "PDF",
+        "XLS",
+        "XLSX",
+        "ODS",
+        "DOC",
+        "DOCX",
+        "ODT",
+        "HTML",
+        "XML",
+        "JSON",
+        "ZIP",
+        "GZ",
+        "GZIP",
+        "TAR",
+        "7Z",
+    }
 )
 
 GROUPS = {
@@ -112,12 +128,17 @@ def is_csv_resource(resource: dict[str, Any]) -> bool:
     """Diz se o recurso do CKAN é um CSV a baixar.
 
     Vale o rótulo ``format`` (sem diferenciar maiúsculas, com ``None`` tratado) ou,
-    se o rótulo mudou, a extensão ``.csv`` da URL (sem a query).
+    só quando o rótulo vem vazio ou ausente, a extensão ``.csv`` da URL (sem a
+    query). Com um rótulo de outro formato a extensão não vale: um CSV de dicionário
+    ou de metadados rotulado como tal não pode entrar e quebrar o ``convert``.
     """
     if not resource.get("url"):
         return False
-    if _format_label(resource) in CSV_FORMATS:
+    label = _format_label(resource)
+    if label in CSV_FORMATS:
         return True
+    if label:
+        return False
     path = urlsplit(str(resource["url"])).path
     return path.lower().endswith(".csv")
 
