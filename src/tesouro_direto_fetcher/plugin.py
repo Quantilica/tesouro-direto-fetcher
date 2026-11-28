@@ -6,6 +6,7 @@ import datetime as dt
 import logging
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from quantilica.cli.sdk import FetcherApp
 from quantilica.core.registry import FetcherInfo
@@ -22,6 +23,17 @@ from tesouro_direto_fetcher.constants import (
 from tesouro_direto_fetcher.storage import DataRepository
 
 logger = logging.getLogger(__name__)
+
+# Rótulos de formato que o CKAN usa para o mesmo CSV (comparados sem diferenciar
+# maiúsculas nem espaços).
+CSV_FORMATS = frozenset({"CSV", "TEXT/CSV"})
+
+# Formatos que são documentação ou outro dado que não se baixa: o recurso ignorado
+# com um deles é informativo (INFO); com qualquer outro rótulo, ou sem rótulo, pode
+# ser o CSV com o rótulo trocado e vai a WARNING.
+NON_DATA_FORMATS = frozenset(
+    {"PDF", "XLS", "XLSX", "ODS", "DOC", "DOCX", "ODT", "HTML", "XML", "JSON", "ZIP"}
+)
 
 GROUPS = {
     DATASET_PRICES_RATES: {"name": "Taxas dos Títulos Ofertados"},
@@ -73,19 +85,69 @@ def list_datasets(group: str) -> list[dict[str, Any]]:
         raise
 
     entries = []
+    ignored: list[dict[str, Any]] = []
     for r in resources:
-        if r.get("format", "").upper() != "CSV":
-            continue
-        entries.append(
-            {
-                "id": r.get("name"),
-                "url": r["url"],
-                "ext": "csv",
-                "group": group,
-                "ckan_resource": r,
-            }
-        )
+        if is_csv_resource(r):
+            entries.append(
+                {
+                    "id": r.get("name"),
+                    "url": r["url"],
+                    "ext": "csv",
+                    "group": group,
+                    "ckan_resource": r,
+                }
+            )
+        else:
+            ignored.append(r)
+    _log_ignored(group, ignored, len(entries))
     return entries
+
+
+def _format_label(resource: dict[str, Any]) -> str:
+    """O rótulo de formato do recurso, normalizado (``None`` e ausente viram ``""``)."""
+    return str(resource.get("format") or "").strip().upper()
+
+
+def is_csv_resource(resource: dict[str, Any]) -> bool:
+    """Diz se o recurso do CKAN é um CSV a baixar.
+
+    Vale o rótulo ``format`` (sem diferenciar maiúsculas, com ``None`` tratado) ou,
+    se o rótulo mudou, a extensão ``.csv`` da URL (sem a query).
+    """
+    if not resource.get("url"):
+        return False
+    if _format_label(resource) in CSV_FORMATS:
+        return True
+    path = urlsplit(str(resource["url"])).path
+    return path.lower().endswith(".csv")
+
+
+def _log_ignored(group: str, ignored: list[dict[str, Any]], selected: int) -> None:
+    """Registra os recursos do pacote que não entraram (nada some em silêncio)."""
+    if not ignored:
+        return
+    unexpected = [r for r in ignored if _format_label(r) not in NON_DATA_FORMATS]
+    summary = "; ".join(
+        f"{r.get('name') or r.get('id') or '?'} "
+        f"(formato {r.get('format')!r}, url {r.get('url')!r})"
+        for r in ignored
+    )
+    if unexpected or selected == 0:
+        logger.warning(
+            "Grupo %s: %d recurso(s) do CKAN ignorado(s) (%d CSV selecionado(s)); "
+            "se algum for dado, o rótulo de formato mudou: %s",
+            group,
+            len(ignored),
+            selected,
+            summary,
+        )
+    else:
+        logger.info(
+            "Grupo %s: %d recurso(s) que não é CSV ignorado(s): %s",
+            group,
+            len(ignored),
+            summary,
+        )
 
 
 def path_builder(
