@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Alterado
+
+- **Conversão para o lake mais rápida.** O build abre uma única conexão DuckDB por dataset (`LakeWriter.session()` do `quantilica-analytics` 0.16.0), em vez de uma por arquivo (um por período nos datasets particionados). O resultado no lake é o mesmo; a economia é de 10 a 35 ms por arquivo. O piso de `quantilica-analytics` sobe para 0.16.0.
+
 ## [5.3.0] - 2026-11-28
 
 ### Alterado

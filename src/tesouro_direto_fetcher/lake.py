@@ -208,30 +208,32 @@ class LakeConverter:
             ),
             force=force,
         )
-        for path in files:
-            partitions = (
-                {PARTITION_KEY: periodo_from_name(path)} if spec.partitioned else {}
-            )
-            try:
-                written = writer.write_duckdb(
-                    path,
-                    partitions=partitions,
-                    separator=spec.separator,
-                    encoding=spec.encoding,
-                    header=spec.header,
-                    rename=spec.rename,
-                    required=spec.required,
-                    converter=f"tesouro-direto-fetcher {__version__}",
+        # Uma conexão DuckDB por dataset (``LakeWriter.session()``), não por arquivo.
+        with writer.session():
+            for path in files:
+                partitions = (
+                    {PARTITION_KEY: periodo_from_name(path)} if spec.partitioned else {}
                 )
-            except (LakeError, OSError, duckdb.Error) as exc:
-                message = str(exc).strip()
-                first_line = message.splitlines()[0] if message else repr(exc)
-                result.errors.append(f"{path.name}: {first_line}")
-                continue
-            if written.status == "skipped":
-                result.skipped += 1
-            else:
-                result.converted += 1
+                try:
+                    written = writer.write_duckdb(
+                        path,
+                        partitions=partitions,
+                        separator=spec.separator,
+                        encoding=spec.encoding,
+                        header=spec.header,
+                        rename=spec.rename,
+                        required=spec.required,
+                        converter=f"tesouro-direto-fetcher {__version__}",
+                    )
+                except (LakeError, OSError, duckdb.Error) as exc:
+                    message = str(exc).strip()
+                    first_line = message.splitlines()[0] if message else repr(exc)
+                    result.errors.append(f"{path.name}: {first_line}")
+                    continue
+                if written.status == "skipped":
+                    result.skipped += 1
+                else:
+                    result.converted += 1
 
 
 converter = LakeConverter()
