@@ -143,7 +143,11 @@ def _monthly_price_grid(
     return grid.select([_BT, "_mat", "_month", "_p_end", "_p_start"])
 
 
-_MONTHLY_SCHEMA: dict[str, pl.DataType] = {
+# Um schema do Polars aceita tanto a classe (``pl.Date``) quanto a instância de
+# ``pl.DataType`` (o que vem de ``DataFrame.schema``).
+_DType = type[pl.DataType] | pl.DataType
+
+_MONTHLY_SCHEMA: dict[str, _DType] = {
     "month": pl.Date,
     "monthly_return": pl.Float64,
     "cumulative_return": pl.Float64,
@@ -178,7 +182,7 @@ def calculate_monthly_returns_bulk(
         and ``net_cash_flow``, sorted by group and month.
     """
     gkeys = [_INV, _BT] if by_bond_type else [_INV]
-    out_schema: dict[str, pl.DataType] = {
+    out_schema: dict[str, _DType] = {
         _INV: operations.schema.get(_INV, pl.Int64),
         **({_BT: pl.Utf8} if by_bond_type else {}),
         **_MONTHLY_SCHEMA,

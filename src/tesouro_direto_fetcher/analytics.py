@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+from typing import cast
 
 try:
     import polars as pl
@@ -119,8 +120,10 @@ def prepare_population_pyramid(data: pl.DataFrame) -> pl.DataFrame:
     if df.filter(pl.col(C.AGE.value).is_not_null()).height == 0:
         return pl.DataFrame()
 
-    max_age = int(df[C.AGE.value].max())
-    min_age = int(df[C.AGE.value].min())
+    # ``Series.max()``/``min()`` são ``PythonLiteral | None`` nos stubs; aqui há
+    # ao menos uma idade não nula (conferido acima).
+    max_age = int(cast(int, df[C.AGE.value].max()))
+    min_age = int(cast(int, df[C.AGE.value].min()))
     bins = list(range(min_age - (min_age % 5), max_age + 5, 5))
     labels = [f"{i}-{i + 4}" for i in bins[:-1]]
 
@@ -602,19 +605,15 @@ def calculate_portfolio_monthly_returns(
     # Determine date range from operations if not provided
     op_dates = operations[C.OPERATION_DATE.value]
     if start_date is None:
-        min_date = op_dates.min()
-        if isinstance(min_date, datetime):
-            start_date = min_date.date()
-        else:
-            start_date = min_date
+        # As datas saem da coluna ``Date`` como ``date``/``datetime``; o stub de
+        # ``Series.min()`` é ``PythonLiteral | None``.
+        min_date = cast("date | datetime | None", op_dates.min())
+        start_date = min_date.date() if isinstance(min_date, datetime) else min_date
     if end_date is None:
-        max_date = op_dates.max()
-        if isinstance(max_date, datetime):
-            end_date = max_date.date()
-        else:
-            end_date = max_date
+        max_date = cast("date | datetime | None", op_dates.max())
+        end_date = max_date.date() if isinstance(max_date, datetime) else max_date
 
-    if start_date > end_date:
+    if cast(date, start_date) > cast(date, end_date):
         return pl.DataFrame()
 
     # Build efficient price lookup if not provided
@@ -658,7 +657,7 @@ def calculate_portfolio_monthly_returns(
         return None
 
     # Generate monthly periods
-    months = _generate_monthly_dates(start_date, end_date)
+    months = _generate_monthly_dates(cast(date, start_date), cast(date, end_date))
     if not months:
         return pl.DataFrame()
 

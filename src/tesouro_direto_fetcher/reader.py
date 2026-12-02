@@ -108,6 +108,9 @@ def _read_and_process_csv(
             separator=";",
             decimal_comma=True,
         )
+        # ``read_csv_resilient`` devolve DataFrame ou LazyFrame; sem ``lazy`` a
+        # leitura é eager (``lazy=False`` no padrão).
+        assert isinstance(data, pl.DataFrame)
         return _process(data)
     else:
         # Batched reading — use `scan_csv().collect_batches()` to avoid deprecated API
@@ -117,6 +120,9 @@ def _read_and_process_csv(
             decimal_comma=True,
             lazy=True,
         )
+        # ``lazy=True`` devolve ``LazyFrame`` (a união do retorno é só a do
+        # parâmetro ``lazy``).
+        assert isinstance(lf, pl.LazyFrame)
         batches = lf.collect_batches(chunk_size=chunksize)
 
         def _batch_generator() -> Iterator[pl.DataFrame]:
