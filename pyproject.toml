@@ -101,6 +101,6 @@ include = ["src"]
 source = ["tesouro_direto_fetcher"]
 
 [tool.coverage.report]
-# Cobertura abaixo de 80%: relatório informativo (dispensa temporária, ver planning/notes/2026-11-04-ci-pyright-cobertura-dispensas.md).
+# Cobertura abaixo de 80%: relatório informativo, sem limite que reprove o CI (dispensa temporária até a suíte alcançar o mínimo).
 show_missing = true
 skip_covered = true
