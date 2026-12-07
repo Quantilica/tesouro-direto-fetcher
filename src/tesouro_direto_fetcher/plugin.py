@@ -197,7 +197,7 @@ fetcher = FetcherApp(
         orgao="Tesouro Nacional (STN/MF)",
         licenca="Open Data Commons Open Database License (ODbL)",
         homepage="https://www.tesourotransparente.gov.br/ckan/",
-        cadencia="daily",
+        cadencia="weekdays",
         dominio="fiscal",
     ),
     groups_dict=GROUPS,
