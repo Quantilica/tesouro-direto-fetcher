@@ -5,6 +5,12 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [5.3.2] - 2026-12-07
+
+### Alterado
+
+- Declara cadência `"weekdays"` (dias úteis) nos metadados do plugin (`FetcherInfo.cadencia`) e eleva o requisito mínimo de `quantilica-core` para `>=0.30.0`.
+
 ## [5.3.1] - 2026-12-01
 
 ### Alterado
