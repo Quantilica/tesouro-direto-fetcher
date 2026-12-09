@@ -55,4 +55,4 @@ Thumbs.db
 .claude/
 
 # Os dados de teste versionados em tests/data/ não são dados de coleta
-!tests/data/
+!tests/fixtures/

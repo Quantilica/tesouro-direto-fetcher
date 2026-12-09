@@ -1,6 +1,6 @@
 """Os leitores passam pelo ``read_csv_resilient`` sem mudar a saída.
 
-``data/golden_reader.json`` foi gerado com o ``pl.read_csv``/``pl.scan_csv`` direto
+``fixtures/golden_reader.json`` foi gerado com o ``pl.read_csv``/``pl.scan_csv`` direto
 que o leitor usava (esquema e linhas de cada DataFrame, leitura inteira e em
 blocos, numa amostra de fixture).
 """
@@ -20,7 +20,7 @@ import polars as pl
 
 from tesouro_direto_fetcher import reader
 
-GOLDEN = Path(__file__).parent / "data" / "golden_reader.json"
+GOLDEN = Path(__file__).parent / "fixtures" / "golden_reader.json"
 
 _CASES = {
     "prices": (

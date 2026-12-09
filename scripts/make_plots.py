@@ -6,7 +6,7 @@ import polars as pl
 from tesouro_direto_fetcher import plot, reader, storage
 from tesouro_direto_fetcher.constants import Column as C
 
-PLOTS_DIR = Path("plots")
+PLOTS_DIR = Path(__file__).resolve().parent.parent / "docs" / "plots"
 PLOTS_DIR.mkdir(parents=True, exist_ok=True)
 
 

@@ -5,6 +5,17 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Teste do catálogo (`GROUPS`, apelidos e a seleção de CSV do CKAN), sem rede.
+
+### Alterado
+
+- Os dados de teste saíram de `tests/data/` para `tests/fixtures/`.
+- `make_plots.py` virou `scripts/make_plots.py` e grava em `docs/plots/` (antes `plots/` na raiz).
+
 ## [5.3.2] - 2026-12-07
 
 ### Alterado
