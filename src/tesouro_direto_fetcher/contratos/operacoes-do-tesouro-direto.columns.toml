@@ -1,0 +1,74 @@
+# Contrato de colunas do dataset tesouro-direto/operacoes-do-tesouro-direto.
+
+[dataset]
+id = "operacoes-do-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_investidor"
+nome_na_fonte = ["Codigo do Investidor"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código identificador do investidor que fez a operação; é o mesmo código do cadastro em investidores-do-tesouro-direto."
+
+[[coluna]]
+nome = "data_operacao"
+nome_na_fonte = ["Data da Operacao"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+descricao = "Data em que a operação ocorreu."
+
+[[coluna]]
+nome = "tipo_titulo"
+nome_na_fonte = ["Tipo Titulo"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Nome do tipo de título negociado, como a fonte publica (por exemplo, Tesouro Selic, Tesouro IPCA+, Tesouro Prefixado com Juros Semestrais)."
+
+[[coluna]]
+nome = "data_vencimento_titulo"
+nome_na_fonte = ["Vencimento do Titulo"]
+tipo = "date"
+formato = "dmy"
+chave_cruzamento = true
+descricao = "Data de vencimento do título negociado."
+
+[[coluna]]
+nome = "quantidade_titulos"
+nome_na_fonte = ["Quantidade"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "títulos"
+descricao = "Quantidade de títulos da operação, com duas casas decimais (o Tesouro Direto negocia frações de título)."
+
+[[coluna]]
+nome = "valor_unitario_titulo"
+nome_na_fonte = ["Valor do Titulo"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Valor unitário do título na operação, em reais, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_operacao"
+nome_na_fonte = ["Valor da Operacao"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+obrigatoria = true
+unidade = "R$"
+descricao = "Valor total da operação em reais (quantidade vezes valor unitário), com duas casas decimais."
+
+[[coluna]]
+nome = "tipo_operacao"
+nome_na_fonte = ["Tipo da Operacao"]
+tipo = "string"
+descricao = "Tipo da operação: C (compra pelo investidor), V (venda pelo investidor), D (depósito de títulos no ambiente do Tesouro Direto) ou R (retirada de títulos). Na prática C e V seguem o ponto de vista do investidor, ao contrário do dicionário oficial."
+
+[[coluna]]
+nome = "canal_operacao"
+nome_na_fonte = ["Canal da Operacao"]
+tipo = "string"
+descricao = "Canal da operação: S (site do Tesouro Direto) ou H (homebroker)."

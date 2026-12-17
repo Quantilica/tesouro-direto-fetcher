@@ -1,0 +1,55 @@
+# Contrato de colunas do dataset tesouro-direto/pagamento-de-cupom-de-juros-do-tesouro-direto.
+
+[dataset]
+id = "pagamento-de-cupom-de-juros-do-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "tipo_titulo"
+nome_na_fonte = ["Tipo Titulo"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Nome do tipo de título que pagou cupom de juros, como a fonte publica."
+
+[[coluna]]
+nome = "data_vencimento_titulo"
+nome_na_fonte = ["Vencimento do Titulo"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data de vencimento do título que pagou cupom de juros."
+
+[[coluna]]
+nome = "data_resgate"
+nome_na_fonte = ["Data Resgate"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+descricao = "Data do pagamento do cupom de juros."
+
+[[coluna]]
+nome = "valor_unitario_titulo"
+nome_na_fonte = ["PU"]
+tipo = "decimal(18,6)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Preço unitário (PU) do cupom de juros pago por título, em reais, com seis casas decimais."
+
+[[coluna]]
+nome = "quantidade_titulos"
+nome_na_fonte = ["Quantidade"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "títulos"
+descricao = "Quantidade de títulos que pagaram cupom de juros, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_resgate"
+nome_na_fonte = ["Valor"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$"
+descricao = "Valor financeiro pago em cupons de juros na data, em reais, com duas casas decimais."

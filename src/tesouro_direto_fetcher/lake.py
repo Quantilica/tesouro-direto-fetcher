@@ -4,19 +4,34 @@ Only the two microdata datasets (investors and operations) go to the lake. Each
 raw CSV lands in ``<lake>/tesouro-direto/<dataset_id>/periodo=<periodo>/`` as
 ``<file_key>.parquet``; the period comes from the file name
 (``...-de-2019@...csv`` -> ``periodo=2019``, ``...-ate-2017@...csv`` ->
-``periodo=ate-2017``). Columns are kept as text with normalized names.
+``periodo=ate-2017``).
+
+The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
+contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
+:func:`contrato`: it names the lake columns, matches them to the CSV headers
+(``nome_na_fonte``), and says how each one is parsed (dates ``DD/MM/AAAA``, comma
+decimals, ``S``/``N`` flags). A CSV column the contract does not declare is an
+error; so is a value that does not parse, beyond the contract's tolerance.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 from pathlib import Path
 
 try:
     import duckdb
     from quantilica.analytics.lake import LakeError, LakeWriter
-    from quantilica.core.lake import DatasetDescriptor, file_key, partition_types_for
+    from quantilica.analytics.schema import DataContract
+    from quantilica.core.lake import (
+        SCHEMA_VERSION,
+        DatasetDescriptor,
+        file_key,
+        partition_types_for,
+    )
 except ImportError as exc:
     raise ImportError(
         "tesouro_direto_fetcher.lake requer o extra 'analysis': "
@@ -40,6 +55,33 @@ PARTITION_KEY = "periodo"
 
 _PERIODO = re.compile(r"-(?P<kind>ate|de)-(?P<year>\d{4})$")
 
+CONTRACTS_PACKAGE = "tesouro_direto_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
+
+
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
+
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
+
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
+    """
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+
 
 @dataclass(frozen=True)
 class DatasetSpec:
@@ -47,11 +89,9 @@ class DatasetSpec:
 
     dataset_id: str
     alias: str
-    required: tuple[str, ...]
     separator: str = ";"
     encoding: str = "utf-8"
     header: bool = True
-    rename: dict[str, str] = field(default_factory=dict)
     # Pasta do bruto, quando difere do dataset (os três arquivos de resgates).
     raw_dir: str | None = None
     # Só os arquivos cuja chave (nome sem data) é esta; None aceita todos.
@@ -65,37 +105,30 @@ SPECS: dict[str, DatasetSpec] = {
     DATASET_INVESTORS: DatasetSpec(
         dataset_id=DATASET_INVESTORS,
         alias="investidores",
-        rename={"idade": "idade_do_investidor"},
-        required=("codigo_do_investidor", "data_de_adesao", "idade_do_investidor"),
     ),
     DATASET_OPERATIONS: DatasetSpec(
         dataset_id=DATASET_OPERATIONS,
         alias="operacoes",
-        required=("codigo_do_investidor", "data_da_operacao", "valor_da_operacao"),
     ),
     DATASET_MINT_STOCK: DatasetSpec(
         dataset_id=DATASET_MINT_STOCK,
         alias="estoque",
-        required=("tipo_titulo", "vencimento_do_titulo", "mes_estoque"),
         partitioned=False,
     ),
     DATASET_PRICES_RATES: DatasetSpec(
         dataset_id=DATASET_PRICES_RATES,
         alias="taxas",
-        required=("tipo_titulo", "data_vencimento", "data_base"),
         partitioned=False,
     ),
     DATASET_SALES: DatasetSpec(
         dataset_id=DATASET_SALES,
         alias="vendas",
-        required=("tipo_titulo", "vencimento_do_titulo", "data_de_liquidacao_da_venda"),
         partitioned=False,
     ),
     **{
         dataset_id: DatasetSpec(
             dataset_id=dataset_id,
             alias=alias,
-            required=("tipo_titulo", "vencimento_do_titulo", "data_resgate"),
             raw_dir=DATASET_BUYBACKS,
             prefix=dataset_id,
             partitioned=False,
@@ -133,6 +166,17 @@ def periodo_from_name(path: Path | str) -> str | None:
         return None
     year = match["year"]
     return f"ate-{year}" if match["kind"] == "ate" else year
+
+
+def _one_line(exc: BaseException, limit: int = 600) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
+
+    The writer's message for a failed cast lists the columns on the lines after the
+    first; keeping only the first would hide which column broke.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 class LakeConverter:
@@ -196,6 +240,7 @@ class LakeConverter:
             files = [p for p in files if file_key(p) == spec.prefix]
         if not files:
             return
+        contract = contrato(spec.dataset_id)
         keys = [PARTITION_KEY] if spec.partitioned else []
         writer = LakeWriter(
             lake_dir / SOURCE_ID / spec.dataset_id,
@@ -205,6 +250,7 @@ class LakeConverter:
                 alias=spec.alias,
                 partition_keys=keys,
                 partition_types=partition_types_for(keys),
+                schema_version=SCHEMA_VERSION,
             ),
             force=force,
         )
@@ -221,14 +267,11 @@ class LakeConverter:
                         separator=spec.separator,
                         encoding=spec.encoding,
                         header=spec.header,
-                        rename=spec.rename,
-                        required=spec.required,
+                        contract=contract,
                         converter=f"tesouro-direto-fetcher {__version__}",
                     )
                 except (LakeError, OSError, duckdb.Error) as exc:
-                    message = str(exc).strip()
-                    first_line = message.splitlines()[0] if message else repr(exc)
-                    result.errors.append(f"{path.name}: {first_line}")
+                    result.errors.append(f"{path.name}: {_one_line(exc)}")
                     continue
                 if written.status == "skipped":
                     result.skipped += 1

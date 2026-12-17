@@ -1,0 +1,57 @@
+# Contrato de colunas do dataset tesouro-direto/estoque-do-tesouro-direto.
+
+[dataset]
+id = "estoque-do-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "tipo_titulo"
+nome_na_fonte = ["Tipo Titulo"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Nome do tipo de título em estoque, como a fonte publica (por exemplo, Tesouro Selic, Tesouro IPCA+, Tesouro Educa+)."
+
+[[coluna]]
+nome = "data_vencimento_titulo"
+nome_na_fonte = ["Vencimento do Titulo"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data de vencimento do título."
+
+# O motor ainda não tem parser para MM/AAAA (formatos: dmy, ymd, aaaamm, mmm-aaaa,
+# serial_excel), então o mês fica como texto. Quando o parser existir, a coluna vira
+# `competencia` (date, primeiro dia do mês) e este contrato sobe de versão.
+[[coluna]]
+nome = "mes_estoque"
+nome_na_fonte = ["Mes Estoque"]
+tipo = "string"
+obrigatoria = true
+descricao = "Mês de referência do estoque, como texto MM/AAAA (por exemplo, 07/2021). Fica como texto porque o motor de conversão ainda não lê datas de mês e ano nesse formato; ordene por ano e mês, não pelo texto."
+
+[[coluna]]
+nome = "valor_unitario_titulo"
+nome_na_fonte = ["PU"]
+tipo = "decimal(18,6)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Preço unitário (PU) do título no mês, em reais, com seis casas decimais. O estoque usa a metodologia da Dívida Pública Federal: os juros são acumulados pela taxa de emissão, sem marcação a mercado."
+
+[[coluna]]
+nome = "quantidade_titulos"
+nome_na_fonte = ["Quantidade"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "títulos"
+descricao = "Quantidade de títulos em estoque, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_estoque"
+nome_na_fonte = ["Valor Estoque"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$"
+descricao = "Valor financeiro do estoque, em reais, com duas casas decimais."

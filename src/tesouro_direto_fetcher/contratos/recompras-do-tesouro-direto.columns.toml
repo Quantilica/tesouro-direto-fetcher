@@ -1,0 +1,47 @@
+# Contrato de colunas do dataset tesouro-direto/recompras-do-tesouro-direto.
+
+[dataset]
+id = "recompras-do-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "tipo_titulo"
+nome_na_fonte = ["Tipo Titulo"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Nome do tipo de título recomprado pelo Tesouro, como a fonte publica."
+
+[[coluna]]
+nome = "data_vencimento_titulo"
+nome_na_fonte = ["Vencimento do Titulo"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data de vencimento do título recomprado pelo Tesouro."
+
+[[coluna]]
+nome = "data_resgate"
+nome_na_fonte = ["Data Resgate"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+descricao = "Data da recompra (resgate antecipado) do título pelo Tesouro Nacional."
+
+[[coluna]]
+nome = "quantidade_titulos"
+nome_na_fonte = ["Quantidade"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "títulos"
+descricao = "Quantidade de títulos recomprados pelo Tesouro, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_resgate"
+nome_na_fonte = ["Valor"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$"
+descricao = "Valor financeiro pago pelas recompras, em reais, com duas casas decimais."

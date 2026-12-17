@@ -1,0 +1,71 @@
+# Contrato de colunas do dataset tesouro-direto/taxas-dos-titulos-ofertados-pelo-tesouro-direto.
+
+[dataset]
+id = "taxas-dos-titulos-ofertados-pelo-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "tipo_titulo"
+nome_na_fonte = ["Tipo Titulo"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Nome do tipo de título ofertado, como a fonte publica."
+
+[[coluna]]
+nome = "data_vencimento_titulo"
+nome_na_fonte = ["Data Vencimento"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Data de vencimento do título ofertado."
+
+[[coluna]]
+nome = "data_base"
+nome_na_fonte = ["Data Base"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+descricao = "Data-base da cotação: dia a que as taxas e os preços unitários se referem."
+
+[[coluna]]
+nome = "percentual_taxa_compra_manha"
+nome_na_fonte = ["Taxa Compra Manha"]
+tipo = "float64"
+separador_decimal = ","
+unidade = "% ao ano"
+descricao = "Taxa indicativa de compra da manhã, em % ao ano. Pode ser negativa."
+
+[[coluna]]
+nome = "percentual_taxa_venda_manha"
+nome_na_fonte = ["Taxa Venda Manha"]
+tipo = "float64"
+separador_decimal = ","
+unidade = "% ao ano"
+descricao = "Taxa indicativa de venda da manhã, em % ao ano. Pode ser negativa."
+
+[[coluna]]
+nome = "valor_unitario_compra_manha"
+nome_na_fonte = ["PU Compra Manha"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Preço unitário (PU) de compra da manhã, em reais, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_unitario_venda_manha"
+nome_na_fonte = ["PU Venda Manha"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Preço unitário (PU) de venda da manhã, em reais, com duas casas decimais."
+
+[[coluna]]
+nome = "valor_unitario_base_manha"
+nome_na_fonte = ["PU Base Manha"]
+tipo = "decimal(18,2)"
+separador_decimal = ","
+unidade = "R$ por título"
+descricao = "Preço unitário (PU) base da manhã, em reais, com duas casas decimais."

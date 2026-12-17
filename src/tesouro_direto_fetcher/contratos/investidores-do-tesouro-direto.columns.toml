@@ -1,0 +1,85 @@
+# Contrato de colunas do dataset tesouro-direto/investidores-do-tesouro-direto.
+# Lido por tesouro_direto_fetcher.lake.contrato(); descreve o CSV do Tesouro Transparente
+# (ponto e vírgula, datas DD/MM/AAAA) e o Parquet tipado que o conversor grava.
+
+[dataset]
+id = "investidores-do-tesouro-direto"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "codigo_investidor"
+nome_na_fonte = ["Codigo do Investidor"]
+tipo = "string"
+obrigatoria = true
+chave_cruzamento = true
+descricao = "Código identificador do investidor, numérico e sem zeros à esquerda; o mesmo código liga o cadastro às operações e pode repetir quando o investidor tem cadastro em mais de uma instituição."
+
+[[coluna]]
+nome = "data_adesao"
+nome_na_fonte = ["Data de Adesao"]
+tipo = "date"
+formato = "dmy"
+obrigatoria = true
+descricao = "Data de adesão do investidor ao Tesouro Direto. A fonte atribui 1900-01-01 a pessoas jurídicas cadastradas."
+
+[[coluna]]
+nome = "estado_civil"
+nome_na_fonte = ["Estado Civil"]
+tipo = "string"
+descricao = "Estado civil do investidor, como a fonte publica (por exemplo, Solteiro(a), Casado(a) com brasileiro(a) nato(a), União estável); Não se aplica para instituições de caridade."
+
+[[coluna]]
+nome = "sexo"
+nome_na_fonte = ["Genero"]
+tipo = "string"
+descricao = "Sexo do investidor: M (masculino), F (feminino) ou N (não se aplica, instituições de caridade)."
+
+[[coluna]]
+nome = "profissao"
+nome_na_fonte = ["Profissao"]
+tipo = "string"
+descricao = "Profissão do investidor, texto livre padronizado pela fonte, em maiúsculas e sem acento; Não se aplica para instituições de caridade."
+
+[[coluna]]
+nome = "idade_investidor"
+nome_na_fonte = ["Idade"]
+tipo = "int32"
+obrigatoria = true
+unidade = "anos"
+descricao = "Idade do investidor na data da extração. A fonte publica três dígitos com zeros à esquerda (061); registros 000 (ou 00*) têm erro de cadastro, segundo a fonte, e valem 0 aqui."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["UF do Investidor"]
+tipo = "string"
+sentinelas = ["  "]
+descricao = "Sigla da unidade da federação do investidor (duas letras). A fonte traz dois espaços em raros registros, que viram nulo."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["Cidade do Investidor"]
+tipo = "string"
+descricao = "Nome do município do investidor, em maiúsculas e sem acento, como a fonte publica (até 30 posições)."
+
+[[coluna]]
+nome = "nome_pais"
+nome_na_fonte = ["Pais do Investidor"]
+tipo = "string"
+descricao = "Nome do país do investidor, como a fonte publica (BRASIL em todos os registros observados)."
+
+[[coluna]]
+nome = "conta_ativa"
+nome_na_fonte = ["Situacao da Conta"]
+tipo = "bool"
+verdadeiro = ["A"]
+falso = ["D"]
+descricao = "Verdadeiro quando a conta do investidor está ativa (A na fonte) e falso quando está desativada (D). Reflete a data da extração, não a da adesão."
+
+[[coluna]]
+nome = "operou_ultimos_12_meses"
+nome_na_fonte = ["Operou 12 Meses"]
+tipo = "bool"
+verdadeiro = ["S"]
+falso = ["N"]
+descricao = "Verdadeiro quando o investidor realizou alguma operação nos 12 meses anteriores à data da extração (S na fonte) e falso caso contrário (N)."

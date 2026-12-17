@@ -131,18 +131,17 @@ def test_convert_opens_one_duckdb_connection_per_dataset(
     assert len(opened) == 2
 
 
-def test_convert_renames_and_normalizes_columns(raw: Path, lake: Path) -> None:
+def test_convert_names_columns_after_the_contract(raw: Path, lake: Path) -> None:
     converter.convert(raw, lake)
 
     investors = scan_dataset(_dataset_dir(lake, DATASET_INVESTORS)).collect()
-    assert "idade_do_investidor" in investors.columns
-    assert "idade" not in investors.columns
-    assert {"codigo_do_investidor", "data_de_adesao", "periodo"} <= set(
-        investors.columns
-    )
+    # O nome do lake vem do contrato; o da fonte (``Idade``) não sobrevive.
+    assert "idade_investidor" in investors.columns
+    assert not {"idade", "idade_do_investidor"} & set(investors.columns)
+    assert {"codigo_investidor", "data_adesao", "periodo"} <= set(investors.columns)
     assert investors.height == 6
     operations = scan_dataset(_dataset_dir(lake, DATASET_OPERATIONS)).collect()
-    assert {"data_da_operacao", "valor_da_operacao"} <= set(operations.columns)
+    assert {"data_operacao", "valor_operacao"} <= set(operations.columns)
     assert operations.height == 2
 
 
