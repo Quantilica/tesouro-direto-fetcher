@@ -42,6 +42,10 @@ tesouro-direto = "tesouro_direto_fetcher.lake:converter"
 analysis = [
     "altair[save]>=6.0.0",
     "polars>=1.0.0",
+    # PENDENTE (release): o conversor usa o contrato de colunas tipado
+    # (DataContract.from_toml e write_duckdb(contract=)), que ainda não está numa versão
+    # publicada do quantilica-analytics; subir este piso (e o do quantilica-core, por
+    # SCHEMA_VERSION) para a versão que o trouxer.
     "quantilica-analytics>=0.16.0",
 ]
 

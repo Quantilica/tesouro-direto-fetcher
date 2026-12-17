@@ -1,7 +1,7 @@
 {
   "fonte": "tesouro-direto",
   "dataset": "vencimentos-do-tesouro-direto",
-  "gerado_em": "2026-11-10T13:57:34+00:00",
+  "gerado_em": "2026-12-17T10:03:39+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -11,33 +11,33 @@
       ]
     },
     {
-      "nome": "vencimento_do_titulo",
+      "nome": "data_vencimento_titulo",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
       "nome": "data_resgate",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "pu",
+      "nome": "valor_unitario_titulo",
       "tipos": [
-        "string"
+        "decimal128(18, 6)"
       ]
     },
     {
-      "nome": "quantidade",
+      "nome": "quantidade_titulos",
       "tipos": [
-        "string"
+        "decimal128(18, 2)"
       ]
     },
     {
-      "nome": "valor",
+      "nome": "valor_resgate",
       "tipos": [
-        "string"
+        "decimal128(18, 2)"
       ]
     }
   ],

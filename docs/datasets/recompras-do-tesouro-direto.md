@@ -12,10 +12,10 @@ dataset:
   unidade: "resgate de um título (tipo e vencimento) em uma data"
   granularidade: {espacial: "Brasil", temporal: "dia"}
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um arquivo com toda a série"
-  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, vencimento_do_titulo, data_resgate], colunas: 5}
+  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, data_resgate], colunas: 5}
   unidades_de_medida:
-    quantidade: "títulos"
-    valor: "R$"
+    quantidade_titulos: "títulos"
+    valor_resgate: "R$"
   dados_pessoais: "nenhum"
   eras: []
   revisado_em: "2026-11-10"
@@ -47,9 +47,9 @@ Os três arquivos de resgates (cupom, recompras e vencimentos) vêm do mesmo con
 | Formato bruto | CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um arquivo com toda a série |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `tipo_titulo`, `vencimento_do_titulo`, `data_resgate` |
+| Chave | `tipo_titulo`, `data_vencimento_titulo`, `data_resgate` |
 | Colunas | 5 |
-| Unidades de medida | `quantidade`: títulos; `valor`: R$ |
+| Unidades de medida | `quantidade_titulos`: títulos; `valor_resgate`: R$ |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-10 |
@@ -70,21 +70,21 @@ Os três arquivos de resgates (cupom, recompras e vencimentos) vêm do mesmo con
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `tipo_titulo` | Tipo Titulo | texto | Nome do tipo de título | Selic, Prefixado, Prefixado com Juros Semestrais, IPCA+, IPCA+ com Juros Semestrais, IGPM+ com Juros Semestrais, EducA+ e outros | todo |
-| `vencimento_do_titulo` | Vencimento do Titulo | texto | Data de vencimento do título | DD/MM/AAAA | todo |
-| `data_resgate` | Data Resgate | texto | Data da recompra (resgate antecipado) | DD/MM/AAAA | todo |
-| `quantidade` | Quantidade | texto | Quantidade de títulos do resgate | títulos, vírgula decimal | todo |
-| `valor` | Valor | texto | Volume financeiro do resgate: PU multiplicado pela quantidade | R$, vírgula decimal | todo |
+| `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título recomprado pelo Tesouro, como a fonte publica. | — | — |
+| `data_vencimento_titulo` | `Vencimento do Titulo` | data | Data de vencimento do título recomprado pelo Tesouro. | — | — |
+| `data_resgate` | `Data Resgate` | data | Data da recompra (resgate antecipado) do título pelo Tesouro Nacional. | — | — |
+| `quantidade_titulos` | `Quantidade` | decimal | Quantidade de títulos recomprados pelo Tesouro, com duas casas decimais. | títulos | — |
+| `valor_resgate` | `Valor` | decimal | Valor financeiro pago pelas recompras, em reais, com duas casas decimais. | R$ | — |
 
 ## No lake
 
 - Dataset `tesouro-direto/recompras-do-tesouro-direto`, sem partição.
-- Chave natural (amostra de 2026-11-10): `tipo_titulo`, `vencimento_do_titulo`, `data_resgate`, sem repetição.
-- Todas as colunas são texto; só o cabeçalho é normalizado. Sem nulos na amostra.
+- Chave natural (amostra de 2026-11-10): `tipo_titulo`, `data_vencimento_titulo`, `data_resgate`, sem repetição.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
 
 ## Cuidados de uso
 
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (conferido em 2026-11-10: o menor texto de `vencimento_do_titulo` do estoque é `01/01/2006`, o maior é `21/01/2004`).
+- **Tipos.** O Parquet é tipado (veja a tabela Variáveis): datas são `date`, quantidades e valores em reais são `decimal` exatos (somam sem erro de arredondamento) e os códigos continuam texto. Um valor fora do formato declarado derruba a conversão do arquivo; só uma fração mínima (0,1%) vira nulo, e a contagem fica no rodapé do Parquet (`quantilica.cast_nulls`).
 - **Sem PU.** O arquivo de recompras só traz quantidade e valor; o PU implícito (valor sobre quantidade) é aproximado.
 - **Resgate antecipado.** Não inclui o pagamento no vencimento (`vencimentos-do-tesouro-direto`) nem cupons.
 - **Revisões.** O Tesouro Nacional informa que os valores podem ser revistos por alteração da base primária, estornos ou erros de consolidação. O lake guarda só a versão mais recente de cada arquivo.
@@ -99,8 +99,8 @@ import polars as pl
 recompras = pl.scan_parquet("lake/tesouro-direto/recompras-do-tesouro-direto/*.parquet")
 por_ano = (
     recompras.with_columns(
-        pl.col("data_resgate").str.to_date("%d/%m/%Y").dt.year().alias("ano"),
-        pl.col("valor").str.replace(",", ".").cast(pl.Float64).alias("valor_rs"),
+        pl.col("data_resgate").dt.year().alias("ano"),
+        pl.col("valor_resgate").cast(pl.Float64).alias("valor_rs"),
     )
     .group_by("ano")
     .agg((pl.col("valor_rs").sum() / 1e9).alias("bi"))

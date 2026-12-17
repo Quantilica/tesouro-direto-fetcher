@@ -1,7 +1,7 @@
 {
   "fonte": "tesouro-direto",
   "dataset": "taxas-dos-titulos-ofertados-pelo-tesouro-direto",
-  "gerado_em": "2026-11-10T13:57:34+00:00",
+  "gerado_em": "2026-12-17T10:03:39+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -11,45 +11,45 @@
       ]
     },
     {
-      "nome": "data_vencimento",
+      "nome": "data_vencimento_titulo",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
       "nome": "data_base",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
-      "nome": "taxa_compra_manha",
+      "nome": "percentual_taxa_compra_manha",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "taxa_venda_manha",
+      "nome": "percentual_taxa_venda_manha",
       "tipos": [
-        "string"
+        "double"
       ]
     },
     {
-      "nome": "pu_compra_manha",
+      "nome": "valor_unitario_compra_manha",
       "tipos": [
-        "string"
+        "decimal128(18, 2)"
       ]
     },
     {
-      "nome": "pu_venda_manha",
+      "nome": "valor_unitario_venda_manha",
       "tipos": [
-        "string"
+        "decimal128(18, 2)"
       ]
     },
     {
-      "nome": "pu_base_manha",
+      "nome": "valor_unitario_base_manha",
       "tipos": [
-        "string"
+        "decimal128(18, 2)"
       ]
     }
   ],

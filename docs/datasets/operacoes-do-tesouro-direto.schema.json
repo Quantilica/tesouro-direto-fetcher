@@ -1,65 +1,83 @@
 {
   "fonte": "tesouro-direto",
   "dataset": "operacoes-do-tesouro-direto",
-  "gerado_em": "2026-11-10T13:57:34+00:00",
+  "gerado_em": "2026-12-17T10:04:18+00:00",
   "particoes": [
     "periodo"
   ],
   "colunas": [
     {
-      "nome": "codigo_do_investidor",
+      "nome": "codigo_investidor",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "data_da_operacao",
+      "nome": "data_operacao",
       "tipos": [
-        "string"
-      ]
+        "date32[day]"
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
       "nome": "tipo_titulo",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "vencimento_do_titulo",
+      "nome": "data_vencimento_titulo",
       "tipos": [
-        "string"
-      ]
+        "date32[day]"
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "quantidade",
+      "nome": "quantidade_titulos",
       "tipos": [
-        "string"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "valor_do_titulo",
+      "nome": "valor_unitario_titulo",
       "tipos": [
-        "string"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "valor_da_operacao",
+      "nome": "valor_operacao",
       "tipos": [
-        "string"
-      ]
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "tipo_da_operacao",
+      "nome": "tipo_operacao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     },
     {
-      "nome": "canal_da_operacao",
+      "nome": "canal_operacao",
       "tipos": [
         "string"
-      ]
+      ],
+      "periodo_inicio": "2014",
+      "periodo_fim": "2026"
     }
   ],
-  "arquivos": 1
+  "arquivos": 13
 }

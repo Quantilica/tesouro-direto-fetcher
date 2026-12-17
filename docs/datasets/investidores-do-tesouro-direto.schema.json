@@ -1,21 +1,21 @@
 {
   "fonte": "tesouro-direto",
   "dataset": "investidores-do-tesouro-direto",
-  "gerado_em": "2026-11-10T13:57:34+00:00",
+  "gerado_em": "2026-12-17T10:04:18+00:00",
   "particoes": [
     "periodo"
   ],
   "colunas": [
     {
-      "nome": "codigo_do_investidor",
+      "nome": "codigo_investidor",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "data_de_adesao",
+      "nome": "data_adesao",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "nome": "genero",
+      "nome": "sexo",
       "tipos": [
         "string"
       ]
@@ -37,41 +37,41 @@
       ]
     },
     {
-      "nome": "idade_do_investidor",
+      "nome": "idade_investidor",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "sigla_uf",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "uf_do_investidor",
+      "nome": "nome_municipio",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "cidade_do_investidor",
+      "nome": "nome_pais",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "pais_do_investidor",
+      "nome": "conta_ativa",
       "tipos": [
-        "string"
+        "bool"
       ]
     },
     {
-      "nome": "situacao_da_conta",
+      "nome": "operou_ultimos_12_meses",
       "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "operou_12_meses",
-      "tipos": [
-        "string"
+        "bool"
       ]
     }
   ],
-  "arquivos": 3
+  "arquivos": 10
 }

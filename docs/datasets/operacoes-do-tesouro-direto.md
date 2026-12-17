@@ -14,17 +14,17 @@ dataset:
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um CSV por ano de operação"
   lake: {estado: convertido, particoes: [periodo], chave: [], colunas: 9}
   unidades_de_medida:
-    quantidade: "títulos"
-    valor_do_titulo: "R$ por título"
-    valor_da_operacao: "R$"
+    quantidade_titulos: "títulos"
+    valor_unitario_titulo: "R$ por título"
+    valor_operacao: "R$"
   dados_pessoais:
-  - coluna: "codigo_do_investidor"
+  - coluna: "codigo_investidor"
     categoria: "identificador pseudonimizado do investidor (código numérico da fonte)"
-  - coluna: "data_da_operacao"
+  - coluna: "data_operacao"
     categoria: "movimentação financeira individual (data)"
-  - coluna: "valor_da_operacao"
+  - coluna: "valor_operacao"
     categoria: "movimentação financeira individual (valor)"
-  - coluna: "quantidade"
+  - coluna: "quantidade_titulos"
     categoria: "movimentação financeira individual (quantidade)"
   eras: []
   revisado_em: "2026-11-10"
@@ -58,8 +58,8 @@ São dados individuais com identificador numérico, sem nome nem CPF. Os exemplo
 | Partições | `periodo` |
 | Chave | — |
 | Colunas | 9 |
-| Unidades de medida | `quantidade`: títulos; `valor_do_titulo`: R$ por título; `valor_da_operacao`: R$ |
-| Dados pessoais | `codigo_do_investidor` (identificador pseudonimizado do investidor (código numérico da fonte)); `data_da_operacao` (movimentação financeira individual (data)); `valor_da_operacao` (movimentação financeira individual (valor)); `quantidade` (movimentação financeira individual (quantidade)) |
+| Unidades de medida | `quantidade_titulos`: títulos; `valor_unitario_titulo`: R$ por título; `valor_operacao`: R$ |
+| Dados pessoais | `codigo_investidor` (identificador pseudonimizado do investidor (código numérico da fonte)); `data_operacao` (movimentação financeira individual (data)); `valor_operacao` (movimentação financeira individual (valor)); `quantidade_titulos` (movimentação financeira individual (quantidade)) |
 | Eras | nenhuma |
 | Revisado em | 2026-11-10 |
 | Versão do fetcher | 5.0.0 |
@@ -80,31 +80,31 @@ São dados individuais com identificador numérico, sem nome nem CPF. Os exemplo
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `codigo_do_investidor` | Codigo do Investidor | texto | Código identificador do investidor (mesmo código do cadastro de investidores) | até 10 posições | todo |
-| `data_da_operacao` | Data da Operacao | texto | Data em que ocorreu a operação | DD/MM/AAAA | todo |
-| `tipo_titulo` | Tipo Titulo | texto | Nome do tipo de título | Selic, Prefixado, Prefixado com Juros Semestrais, IPCA+, IPCA+ com Juros Semestrais, IGPM+ com Juros Semestrais, EducA+, RendA+ | todo |
-| `vencimento_do_titulo` | Vencimento do Titulo | texto | Data de vencimento do título | DD/MM/AAAA | todo |
-| `quantidade` | Quantidade | texto | Quantidade de títulos da operação | títulos, vírgula decimal | todo |
-| `valor_do_titulo` | Valor do Titulo | texto | Valor unitário do título | R$, duas casas, vírgula decimal | todo |
-| `valor_da_operacao` | Valor da Operacao | texto | Valor total da operação (quantidade vezes valor unitário) | R$, duas casas, vírgula decimal | todo |
-| `tipo_da_operacao` | Tipo da Operacao | texto | Tipo da operação | C = compra, V = venda, R = retirada, D = depósito (ver o cuidado sobre C e V) | todo |
-| `canal_da_operacao` | Canal da Operacao | texto | Canal da operação | S = site, H = homebroker | todo |
+| `codigo_investidor` | `Codigo do Investidor` | texto | Código identificador do investidor que fez a operação; é o mesmo código do cadastro em investidores-do-tesouro-direto. | — | 2014 a 2026 |
+| `data_operacao` | `Data da Operacao` | data | Data em que a operação ocorreu. | — | 2014 a 2026 |
+| `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título negociado, como a fonte publica (por exemplo, Tesouro Selic, Tesouro IPCA+, Tesouro Prefixado com Juros Semestrais). | — | 2014 a 2026 |
+| `data_vencimento_titulo` | `Vencimento do Titulo` | data | Data de vencimento do título negociado. | — | 2014 a 2026 |
+| `quantidade_titulos` | `Quantidade` | decimal | Quantidade de títulos da operação, com duas casas decimais (o Tesouro Direto negocia frações de título). | títulos | 2014 a 2026 |
+| `valor_unitario_titulo` | `Valor do Titulo` | decimal | Valor unitário do título na operação, em reais, com duas casas decimais. | R$ por título | 2014 a 2026 |
+| `valor_operacao` | `Valor da Operacao` | decimal | Valor total da operação em reais (quantidade vezes valor unitário), com duas casas decimais. | R$ | 2014 a 2026 |
+| `tipo_operacao` | `Tipo da Operacao` | texto | Tipo da operação: C (compra pelo investidor), V (venda pelo investidor), D (depósito de títulos no ambiente do Tesouro Direto) ou R (retirada de títulos). Na prática C e V seguem o ponto de vista do investidor, ao contrário do dicionário oficial. | — | 2014 a 2026 |
+| `canal_operacao` | `Canal da Operacao` | texto | Canal da operação: S (site do Tesouro Direto) ou H (homebroker). | — | 2014 a 2026 |
 
 ## No lake
 
 - Dataset `tesouro-direto/operacoes-do-tesouro-direto`, particionado por `periodo` (o ano, tirado do nome do arquivo: `…-de-2019@…csv` vira `periodo=2019`), um Parquet por ano.
-- Todas as colunas são texto; só o cabeçalho é normalizado. Não há renomeação.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
 - Nulos: nenhum no arquivo de 2014 (amostra).
 - Não há chave: as linhas são operações, sem identificador próprio.
-- O conversor só confere que o cabeçalho tem `codigo_do_investidor`, `data_da_operacao` e `valor_da_operacao`; não confere se o arquivo termina inteiro.
+- O conversor só confere que o cabeçalho tem `codigo_investidor`, `data_operacao` e `valor_operacao`; não confere se o arquivo termina inteiro.
 
 ## Cuidados de uso
 
 - **Download truncado passa pelo conversor.** Um download do arquivo de 2019 feito em 2026-11-02 veio incompleto: 314.966.191 bytes em vez de 556.661.638, terminando no meio de uma linha e seguido de uma página HTML de erro (`Server Error`). Convertido, esse arquivo gera 4.462.070 linhas, 11 delas lixo, contra 7.884.807 do arquivo completo. O conversor não detecta o caso, porque só confere o cabeçalho. O lake publicado usa o arquivo completo de 2019, com 7.884.807 linhas (conferido em 2026-11-10). Quem converter por conta própria deve comparar o tamanho do arquivo com o `size_bytes` do manifesto.
 - **C e V estão invertidos em relação ao dicionário.** O dicionário oficial define venda como título vendido ao investidor e compra como recompra pelo Tesouro. Nos dados de 2014, porém, a soma de `C` (R$ 4,993 bilhões) é praticamente a de `vendas-do-tesouro-direto` em 2014 (R$ 4,991 bilhões) e a de `V` (R$ 1,689 bilhão) é próxima à de `recompras-do-tesouro-direto` (R$ 1,703 bilhão). Na prática `C` é compra pelo investidor e `V` é venda pelo investidor (conferido em 2026-11-10).
 - **`D` e `R` não são compra nem venda.** São depósito e retirada de títulos do ambiente do Tesouro Direto; a retirada não é permitida desde maio de 2015, salvo correções por ordem da B3 (dicionário oficial). Não conte como captação.
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (`DD/MM/AAAA`).
-- **Valor unitário zero.** Em 2014, 4 linhas têm `valor_do_titulo` igual a `0,00` (conferido em 2026-11-10).
+- **Tipos.** O Parquet é tipado (veja a tabela Variáveis): datas são `date`, quantidades e valores em reais são `decimal` exatos (somam sem erro de arredondamento) e os códigos continuam texto. Um valor fora do formato declarado derruba a conversão do arquivo; só uma fração mínima (0,1%) vira nulo, e a contagem fica no rodapé do Parquet (`quantilica.cast_nulls`).
+- **Valor unitário zero.** Em 2014, 4 linhas têm `valor_unitario_titulo` igual a `0,00` (conferido em 2026-11-10).
 - **Dados individuais.** O código liga ao cadastro de investidores; evite cruzamentos que identifiquem pessoas.
 - **Revisões.** O Tesouro Nacional informa que os valores podem ser revistos por alteração da base primária, estornos ou erros de consolidação. O lake guarda só a versão mais recente de cada arquivo.
 
@@ -120,13 +120,8 @@ ops = pl.scan_parquet(
     hive_partitioning=True,
 )
 compras = (
-    ops.filter(pl.col("tipo_da_operacao") == "C")
-    .with_columns(
-        pl.col("valor_da_operacao")
-        .str.replace(",", ".")
-        .cast(pl.Float64)
-        .alias("valor_rs")
-    )
+    ops.filter(pl.col("tipo_operacao") == "C")
+    .with_columns(pl.col("valor_operacao").cast(pl.Float64).alias("valor_rs"))
     .group_by("periodo", "tipo_titulo")
     .agg((pl.col("valor_rs").sum() / 1e9).alias("bi"))
     .sort("periodo", "bi", descending=[False, True])

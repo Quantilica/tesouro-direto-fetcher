@@ -24,7 +24,7 @@ O `tesouro-direto-fetcher` coleta oito conjuntos de dados abertos do Tesouro Dir
 
 - **Vendas × operações.** O volume de vendas de um ano é próximo à soma das operações de compra do investidor (`C`) no mesmo ano. Em 2014, R$ 4,991 bilhões em vendas e R$ 4,993 bilhões em operações `C` (conferido em 2026-11-10). Veja o cuidado sobre `C` e `V` na [página de operações](datasets/operacoes-do-tesouro-direto.md).
 - **Recompras × operações.** As recompras de 2014 (R$ 1,703 bilhão) ficam perto das operações `V` do mesmo ano (R$ 1,689 bilhão).
-- **Investidores × operações.** `codigo_do_investidor` é o mesmo nos dois.
+- **Investidores × operações.** `codigo_investidor` é o mesmo nos dois (texto, nos dois).
 - **Estoque.** É um retrato mensal acumulado, pela taxa de emissão, e não é preço de mercado; as taxas e preços dos títulos ofertados são do mercado secundário.
 
 ## Quebras que valem para mais de um conjunto
@@ -36,4 +36,4 @@ O `tesouro-direto-fetcher` coleta oito conjuntos de dados abertos do Tesouro Dir
 
 O nome do título nem sempre é o mesmo entre arquivos: o RendA+ aparece como `Tesouro Renda+ Aposentadoria Extra` no arquivo de taxas e como `Tesouro RendA+` nos demais.
 
-Todas as colunas chegam ao lake como texto, com datas `DD/MM/AAAA` e vírgula decimal; veja o cuidado de cada página.
+As colunas chegam ao lake tipadas, com nomes descritivos em português: datas como `date`, quantidades e valores em reais como `decimal` exato, taxas como `float64` e indicadores `S`/`N` como lógicos. O dicionário de cada coluna (nome na fonte, tipo, descrição e unidade) está na tabela Variáveis de cada página e deriva do contrato de colunas do fetcher. Única exceção: `mes_estoque` (`MM/AAAA`) segue como texto no estoque.

@@ -12,10 +12,10 @@ dataset:
   unidade: "estoque de um título (tipo e vencimento) em um mês"
   granularidade: {espacial: "Brasil", temporal: "mês"}
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série"
-  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, vencimento_do_titulo, mes_estoque], colunas: 6}
+  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, mes_estoque], colunas: 6}
   unidades_de_medida:
-    pu: "R$ por título"
-    quantidade: "títulos"
+    valor_unitario_titulo: "R$ por título"
+    quantidade_titulos: "títulos"
     valor_estoque: "R$"
   dados_pessoais: "nenhum"
   eras: []
@@ -48,9 +48,9 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 | Formato bruto | CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `tipo_titulo`, `vencimento_do_titulo`, `mes_estoque` |
+| Chave | `tipo_titulo`, `data_vencimento_titulo`, `mes_estoque` |
 | Colunas | 6 |
-| Unidades de medida | `pu`: R$ por título; `quantidade`: títulos; `valor_estoque`: R$ |
+| Unidades de medida | `valor_unitario_titulo`: R$ por título; `quantidade_titulos`: títulos; `valor_estoque`: R$ |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-10 |
@@ -73,23 +73,24 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `tipo_titulo` | Tipo Titulo | texto | Denominação do título (define o indexador e a forma de pagamento) | Selic, Prefixado, Prefixado com Juros Semestrais, IPCA+, IPCA+ com Juros Semestrais, IGPM+ com Juros Semestrais, RendA+, EducA+, Reserva | todo |
-| `vencimento_do_titulo` | Vencimento do Titulo | texto | Data de vencimento do título | DD/MM/AAAA | todo |
-| `mes_estoque` | Mes Estoque | texto | Mês de referência do estoque | MM/AAAA | todo |
-| `pu` | PU | texto | Preço unitário do título no estoque, pela taxa de emissão (não é preço de mercado) | R$, vírgula decimal | todo |
-| `quantidade` | Quantidade | texto | Quantidade de títulos no estoque | títulos, vírgula decimal | todo |
-| `valor_estoque` | Valor Estoque | texto | Volume financeiro do estoque: PU multiplicado pela quantidade | R$, vírgula decimal | todo |
+| `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título em estoque, como a fonte publica (por exemplo, Tesouro Selic, Tesouro IPCA+, Tesouro Educa+). | — | — |
+| `data_vencimento_titulo` | `Vencimento do Titulo` | data | Data de vencimento do título. | — | — |
+| `mes_estoque` | `Mes Estoque` | texto | Mês de referência do estoque, como texto MM/AAAA (por exemplo, 07/2021). Fica como texto porque o motor de conversão ainda não lê datas de mês e ano nesse formato; ordene por ano e mês, não pelo texto. | — | — |
+| `valor_unitario_titulo` | `PU` | decimal | Preço unitário (PU) do título no mês, em reais, com seis casas decimais. O estoque usa a metodologia da Dívida Pública Federal: os juros são acumulados pela taxa de emissão, sem marcação a mercado. | R$ por título | — |
+| `quantidade_titulos` | `Quantidade` | decimal | Quantidade de títulos em estoque, com duas casas decimais. | títulos | — |
+| `valor_estoque` | `Valor Estoque` | decimal | Valor financeiro do estoque, em reais, com duas casas decimais. | R$ | — |
 
 ## No lake
 
 - Dataset `tesouro-direto/estoque-do-tesouro-direto`, sem partição: um Parquet `estoque-do-tesouro-direto.parquet`.
-- Chave natural (conferida na amostra de 2026-11-10, 9.134 linhas, sem repetição): `tipo_titulo`, `vencimento_do_titulo`, `mes_estoque`.
-- O conversor lê o CSV com o DuckDB, normaliza o cabeçalho (minúsculas, sem acento, `_`) e grava **todas as colunas como texto**. Não há renomeação neste dataset.
+- Chave natural (conferida na amostra de 2026-11-10, 9.134 linhas, sem repetição): `tipo_titulo`, `data_vencimento_titulo`, `mes_estoque`.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
+- `mes_estoque` (`MM/AAAA`) fica como texto: o conversor ainda não lê mês e ano nesse formato.
 - Nulos: nenhum na amostra (0 vazios nas seis colunas).
 
 ## Cuidados de uso
 
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (conferido em 2026-11-10: o menor texto de `vencimento_do_titulo` do estoque é `01/01/2006`, o maior é `21/01/2004`).
+- **Mês como texto.** `mes_estoque` continua `MM/AAAA` (por exemplo, `07/2021`); ordenar pelo texto não segue o calendário, então converta com `str.to_date("%m/%Y")` ou ordene por ano e mês.
 - **O nome do título varia entre arquivos.** Neste arquivo o RendA+ aparece como `Tesouro RendA+` e o Educa+ como `Tesouro Educa+` (conferido em 2026-11-10). Uniformize antes de cruzar os datasets.
 - **Estoque não é preço de mercado.** Valor calculado com os juros acumulados pela taxa de emissão; não use como valor de mercado da carteira.
 - **O último mês pode estar defasado.** Em 2026-11-10 o arquivo ia até 2026-08, coerente com a divulgação no segundo mês seguinte.
@@ -98,7 +99,7 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 
 ## Exemplos
 
-Estoque total por mês (R$ bilhões), com conversão das colunas de texto:
+Estoque total por mês (R$ bilhões); o mês ainda é texto `MM/AAAA`:
 
 ```python
 import polars as pl
@@ -107,9 +108,7 @@ estoque = pl.scan_parquet("lake/tesouro-direto/estoque-do-tesouro-direto/*.parqu
 serie = (
     estoque.with_columns(
         pl.col("mes_estoque").str.to_date("%m/%Y", strict=False).alias("mes"),
-        (pl.col("valor_estoque").str.replace(",", ".").cast(pl.Float64) / 1e9).alias(
-            "bi"
-        ),
+        (pl.col("valor_estoque").cast(pl.Float64) / 1e9).alias("bi"),
     )
     .group_by("mes")
     .agg(pl.col("bi").sum())

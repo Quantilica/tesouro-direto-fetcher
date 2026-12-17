@@ -9,10 +9,15 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 ### Adicionado
 
+- **Contrato de colunas por dataset** (`src/tesouro_direto_fetcher/contratos/<dataset_id>.columns.toml`, empacotado com o fetcher e lido por `tesouro_direto_fetcher.lake.contrato()`): nomes descritivos, nome na fonte, tipo, formato, sentinelas, descrição e unidade de cada coluna dos oito datasets. A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
 - Teste do catálogo (`GROUPS`, apelidos e a seleção de CSV do CKAN), sem rede.
 
 ### Alterado
 
+- **BREAKING (para quem lê o lake): o Parquet passa a ser tipado e os nomes das colunas mudam** (`contract_version` 2, `quantilica.schema_version` 2). Datas viram `date`, quantidades e valores em reais viram `decimal` exato, taxas viram `float64`, `idade` vira `int32` e os indicadores `S`/`N` e `A`/`D` viram lógicos. Exemplos de nomes: `codigo_do_investidor` → `codigo_investidor`, `vencimento_do_titulo` → `data_vencimento_titulo`, `valor_da_operacao` → `valor_operacao`, `pu` → `valor_unitario_titulo`, `uf_do_investidor` → `sigla_uf`, `situacao_da_conta` → `conta_ativa`. Um lake gerado por versões anteriores precisa ser reconstruído (`convert --force` não basta: misturaria colunas antigas e novas).
+- Uma coluna do CSV que o contrato não declara faz a conversão do arquivo falhar, com o nome da coluna na mensagem; antes ela era gravada como texto.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+- A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que a coluna que falhou apareça.
 - Os dados de teste saíram de `tests/data/` para `tests/fixtures/`.
 - `make_plots.py` virou `scripts/make_plots.py` e grava em `docs/plots/` (antes `plots/` na raiz).
 

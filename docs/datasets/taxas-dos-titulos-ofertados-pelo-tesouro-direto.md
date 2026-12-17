@@ -12,13 +12,13 @@ dataset:
   unidade: "taxas e preços de um título (tipo e vencimento) em um dia"
   granularidade: {espacial: "Brasil", temporal: "dia"}
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série"
-  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento, data_base], colunas: 8}
+  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, data_base], colunas: 8}
   unidades_de_medida:
-    taxa_compra_manha: "% ao ano"
-    taxa_venda_manha: "% ao ano"
-    pu_compra_manha: "R$ por título"
-    pu_venda_manha: "R$ por título"
-    pu_base_manha: "R$ por título"
+    percentual_taxa_compra_manha: "% ao ano"
+    percentual_taxa_venda_manha: "% ao ano"
+    valor_unitario_compra_manha: "R$ por título"
+    valor_unitario_venda_manha: "R$ por título"
+    valor_unitario_base_manha: "R$ por título"
   dados_pessoais: "nenhum"
   eras:
   - {desde: "2023-01", mudanca: "entra o Tesouro RendA+ (grafado Tesouro Renda+ Aposentadoria Extra neste arquivo)"}
@@ -50,9 +50,9 @@ As taxas e os preços dos títulos ofertados pelo Tesouro Direto refletem o merc
 | Formato bruto | CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `tipo_titulo`, `data_vencimento`, `data_base` |
+| Chave | `tipo_titulo`, `data_vencimento_titulo`, `data_base` |
 | Colunas | 8 |
-| Unidades de medida | `taxa_compra_manha`: % ao ano; `taxa_venda_manha`: % ao ano; `pu_compra_manha`: R$ por título; `pu_venda_manha`: R$ por título; `pu_base_manha`: R$ por título |
+| Unidades de medida | `percentual_taxa_compra_manha`: % ao ano; `percentual_taxa_venda_manha`: % ao ano; `valor_unitario_compra_manha`: R$ por título; `valor_unitario_venda_manha`: R$ por título; `valor_unitario_base_manha`: R$ por título |
 | Dados pessoais | nenhum |
 | Eras | 2023-01: entra o Tesouro RendA+ (grafado Tesouro Renda+ Aposentadoria Extra neste arquivo); 2023-08: entra o Tesouro EducA+ |
 | Revisado em | 2026-11-10 |
@@ -74,24 +74,24 @@ As taxas e os preços dos títulos ofertados pelo Tesouro Direto refletem o merc
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `tipo_titulo` | Tipo Titulo | texto | Tipo do título do Tesouro Direto | Selic, Prefixado, Prefixado com Juros Semestrais, IPCA+, IPCA+ com Juros Semestrais, IGPM+ com Juros Semestrais, Renda+ Aposentadoria Extra, Educa+ | todo |
-| `data_vencimento` | Data Vencimento | texto | Data de vencimento do título | DD/MM/AAAA | todo |
-| `data_base` | Data Base | texto | Data a que se referem os preços e taxas | DD/MM/AAAA | todo |
-| `taxa_compra_manha` | Taxa Compra Manha | texto | Taxa disponível para o investidor comprar o título | % ao ano, duas casas, vírgula decimal | todo |
-| `taxa_venda_manha` | Taxa Venda Manha | texto | Taxa disponível para o investidor revender o título ao Tesouro; é sempre um pouco maior que a de compra, para proteger o Tesouro das oscilações entre uma precificação e outra | % ao ano, duas casas, vírgula decimal | todo |
-| `pu_compra_manha` | PU Compra Manha | texto | Preço do título pela taxa de compra da manhã, com liquidação em D+1; quanto maior a taxa, menor o preço | R$, vírgula decimal | todo |
-| `pu_venda_manha` | PU Venda Manha | texto | Preço do título pela taxa de venda da manhã, com liquidação em D+1 | R$, vírgula decimal | todo |
-| `pu_base_manha` | PU Base Manha | texto | Preço do título pela taxa de venda da manhã, com liquidação no mesmo dia (D0); usado para marcar a mercado os títulos adquiridos | R$, vírgula decimal | todo |
+| `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título ofertado, como a fonte publica. | — | — |
+| `data_vencimento_titulo` | `Data Vencimento` | data | Data de vencimento do título ofertado. | — | — |
+| `data_base` | `Data Base` | data | Data-base da cotação: dia a que as taxas e os preços unitários se referem. | — | — |
+| `percentual_taxa_compra_manha` | `Taxa Compra Manha` | número | Taxa indicativa de compra da manhã, em % ao ano. Pode ser negativa. | % ao ano | — |
+| `percentual_taxa_venda_manha` | `Taxa Venda Manha` | número | Taxa indicativa de venda da manhã, em % ao ano. Pode ser negativa. | % ao ano | — |
+| `valor_unitario_compra_manha` | `PU Compra Manha` | decimal | Preço unitário (PU) de compra da manhã, em reais, com duas casas decimais. | R$ por título | — |
+| `valor_unitario_venda_manha` | `PU Venda Manha` | decimal | Preço unitário (PU) de venda da manhã, em reais, com duas casas decimais. | R$ por título | — |
+| `valor_unitario_base_manha` | `PU Base Manha` | decimal | Preço unitário (PU) base da manhã, em reais, com duas casas decimais. | R$ por título | — |
 
 ## No lake
 
 - Dataset `tesouro-direto/taxas-dos-titulos-ofertados-pelo-tesouro-direto`, sem partição: um Parquet por arquivo de origem.
-- Chave natural (amostra de 2026-11-10, 178.304 linhas, 0 repetições): `tipo_titulo`, `data_vencimento`, `data_base`.
-- Todas as colunas são texto; só o cabeçalho é normalizado. Sem nulos na amostra.
+- Chave natural (amostra de 2026-11-10, 178.304 linhas, 0 repetições): `tipo_titulo`, `data_vencimento_titulo`, `data_base`.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
 
 ## Cuidados de uso
 
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (conferido em 2026-11-10: o menor texto de `vencimento_do_titulo` do estoque é `01/01/2006`, o maior é `21/01/2004`).
+- **Tipos.** O Parquet é tipado (veja a tabela Variáveis): datas são `date`, quantidades e valores em reais são `decimal` exatos (somam sem erro de arredondamento) e as taxas são `float64`, em % ao ano, e podem ser negativas. Um valor fora do formato declarado derruba a conversão do arquivo; só uma fração mínima (0,1%) vira nulo, e a contagem fica no rodapé do Parquet (`quantilica.cast_nulls`).
 - **O nome do título varia entre arquivos.** Na lista de taxas o RendA+ aparece como `Tesouro Renda+ Aposentadoria Extra`; nos demais arquivos, como `Tesouro RendA+` (conferido em 2026-11-10). Uniformize antes de cruzar os datasets.
 - **Taxas negativas e zeradas.** 5.115 linhas têm taxa de compra negativa (mínimo -3,53) e 14 linhas têm taxa e PU de compra iguais a zero (por exemplo, o Prefixado com Juros Semestrais 01/01/2021 em março de 2010, com `0,00` no PU). São valores da fonte; filtre antes de calcular curvas (conferido em 2026-11-10).
 - **Preços da manhã.** Não são as cotações de fechamento nem o PU de liquidação das operações.
@@ -103,6 +103,8 @@ As taxas e os preços dos títulos ofertados pelo Tesouro Direto refletem o merc
 Taxa de compra do Tesouro IPCA+ 2035 (vencimento 15/05/2035) ao longo do tempo, ignorando taxas negativas ou zeradas só quando o PU for zero:
 
 ```python
+from datetime import date
+
 import polars as pl
 
 taxas = pl.scan_parquet(
@@ -111,18 +113,14 @@ taxas = pl.scan_parquet(
 ipca_2035 = (
     taxas.filter(
         (pl.col("tipo_titulo") == "Tesouro IPCA+")
-        & (pl.col("data_vencimento") == "15/05/2035")
+        & (pl.col("data_vencimento_titulo") == date(2035, 5, 15))
     )
-    .with_columns(
-        pl.col("data_base").str.to_date("%d/%m/%Y").alias("dia"),
-        pl.col("taxa_compra_manha")
-        .str.replace(",", ".")
-        .cast(pl.Float64)
-        .alias("taxa"),
-        pl.col("pu_compra_manha").str.replace(",", ".").cast(pl.Float64).alias("pu"),
+    .select(
+        pl.col("data_base").alias("dia"),
+        pl.col("percentual_taxa_compra_manha").alias("taxa"),
+        pl.col("valor_unitario_compra_manha").cast(pl.Float64).alias("pu"),
     )
     .filter(pl.col("pu") > 0)
-    .select("dia", "taxa", "pu")
     .sort("dia")
     .collect()
 )

@@ -112,7 +112,16 @@ lake/tesouro-direto/taxas-dos-titulos-ofertados-pelo-tesouro-direto/
   taxas-dos-titulos-ofertados-pelo-tesouro-direto.parquet
 ```
 
-As colunas são gravadas como texto, com nomes normalizados (`Código do Investidor` → `codigo_do_investidor`; `idade` → `idade_do_investidor` em investidores). Nos datasets particionados, a coluna `periodo` não fica dentro do Parquet: o leitor a obtém do nome do diretório.
+O Parquet é **tipado** e tem nomes descritivos em português (`Codigo do Investidor` → `codigo_investidor`; `Vencimento do Titulo` → `data_vencimento_titulo`; `Valor da Operacao` → `valor_operacao`). Datas viram `date`, quantidades e valores em reais viram `decimal` exato (duas casas; seis no preço unitário), taxas viram `float64`, `Idade` vira `int32` (a fonte publica `058`) e os indicadores `S`/`N` e `A`/`D` viram lógicos; códigos e identificadores continuam texto. Nos datasets particionados, a coluna `periodo` não fica dentro do Parquet: o leitor a obtém do nome do diretório.
+
+#### Contrato de colunas
+
+Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml` empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no lake, o nome (ou nomes, por era) na fonte, o tipo, o formato da data, as sentinelas que viram nulo e a descrição e a unidade que alimentam a documentação. O conversor o lê por `tesouro_direto_fetcher.lake.contrato(dataset_id)` e o aplica na escrita do Parquet; o rodapé do arquivo registra `quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que viraram nulo por falha de conversão (`quantilica.cast_nulls`).
+
+- Uma coluna do CSV que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
+- Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé.
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
+- Única coluna que ainda não é tipada: `mes_estoque` (`MM/AAAA`) no estoque, porque o conversor não lê mês e ano nesse formato; segue como texto.
 
 A conversão é idempotente: um CSV cujo `sha256` já está no lake é pulado, e uma nova publicação do mesmo período (ou retrato) substitui o Parquet anterior em vez de acumular arquivos. CSVs sem as colunas esperadas (por exemplo, uma página HTML de erro salva como CSV) são recusados e listados no relatório final, e o comando sai com código 1.
 

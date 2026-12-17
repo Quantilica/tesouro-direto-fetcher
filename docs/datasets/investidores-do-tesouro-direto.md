@@ -14,23 +14,23 @@ dataset:
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, datas DD/MM/AAAA; um CSV por período de adesão (até 2017 e um por ano a partir de 2018)"
   lake: {estado: convertido, particoes: [periodo], chave: [], colunas: 11}
   dados_pessoais:
-  - coluna: "codigo_do_investidor"
+  - coluna: "codigo_investidor"
     categoria: "identificador pseudonimizado do investidor (código numérico da fonte)"
-  - coluna: "data_de_adesao"
+  - coluna: "data_adesao"
     categoria: "data (data de adesão ao programa)"
   - coluna: "estado_civil"
     categoria: "estado civil"
-  - coluna: "genero"
+  - coluna: "sexo"
     categoria: "sexo"
   - coluna: "profissao"
     categoria: "profissão"
-  - coluna: "idade_do_investidor"
+  - coluna: "idade_investidor"
     categoria: "idade"
-  - coluna: "uf_do_investidor"
+  - coluna: "sigla_uf"
     categoria: "localização (UF)"
-  - coluna: "cidade_do_investidor"
+  - coluna: "nome_municipio"
     categoria: "localização (cidade)"
-  - coluna: "pais_do_investidor"
+  - coluna: "nome_pais"
     categoria: "localização (país)"
   eras:
   - {desde: "2018-01", mudanca: "os arquivos passam a ser separados por ano de adesão (antes, um único arquivo até 2017)"}
@@ -66,7 +66,7 @@ São dados individuais, mas o código é um identificador numérico sem nome nem
 | Chave | — |
 | Colunas | 11 |
 | Unidades de medida | — |
-| Dados pessoais | `codigo_do_investidor` (identificador pseudonimizado do investidor (código numérico da fonte)); `data_de_adesao` (data (data de adesão ao programa)); `estado_civil` (estado civil); `genero` (sexo); `profissao` (profissão); `idade_do_investidor` (idade); `uf_do_investidor` (localização (UF)); `cidade_do_investidor` (localização (cidade)); `pais_do_investidor` (localização (país)) |
+| Dados pessoais | `codigo_investidor` (identificador pseudonimizado do investidor (código numérico da fonte)); `data_adesao` (data (data de adesão ao programa)); `estado_civil` (estado civil); `sexo` (sexo); `profissao` (profissão); `idade_investidor` (idade); `sigla_uf` (localização (UF)); `nome_municipio` (localização (cidade)); `nome_pais` (localização (país)) |
 | Eras | 2018-01: os arquivos passam a ser separados por ano de adesão (antes, um único arquivo até 2017) |
 | Revisado em | 2026-11-10 |
 | Versão do fetcher | 5.0.0 |
@@ -88,30 +88,30 @@ São dados individuais, mas o código é um identificador numérico sem nome nem
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `codigo_do_investidor` | Codigo do Investidor | texto | Código identificador do investidor (pode repetir quando o investidor tem cadastro em mais de uma instituição) | até 10 posições | todo |
-| `data_de_adesao` | Data de Adesao | texto | Data de adesão ao programa | DD/MM/AAAA; `1900` é atribuído a pessoas jurídicas | todo |
-| `estado_civil` | Estado Civil | texto | Estado civil | Solteiro(a), Desquitado(a), Viúvo(a), Divorciado(a), Casado(a) com brasileiro(a) nato(a), Casado(a) com brasileiro(a) naturalizado(a), Casado(a) com estrangeiro(a), União estável, Separado judic., Não se aplica (instituições de caridade) | todo |
-| `genero` | Genero | texto | Sexo do investidor | M, F, N (não se aplica; instituições de caridade) | todo |
-| `profissao` | Profissao | texto | Profissão (texto livre padronizado pela fonte) | até 70 posições; Não se aplica para instituições de caridade | todo |
-| `idade_do_investidor` | Idade | texto | Idade do investidor, com três dígitos e zeros à esquerda; registros `00*` têm erro de cadastro, segundo a fonte (o conversor renomeia `Idade` para `idade_do_investidor`) | anos, ex.: `061` | todo |
-| `uf_do_investidor` | UF do Investidor | texto | UF do investidor | sigla | todo |
-| `cidade_do_investidor` | Cidade do Investidor | texto | Cidade do investidor | até 30 posições, sem acento | todo |
-| `pais_do_investidor` | Pais do Investidor | texto | País do investidor | até 50 posições (`BRASIL` em todas as linhas da amostra) | todo |
-| `situacao_da_conta` | Situacao da Conta | texto | Situação da conta | A (ativo), D (desativado) | todo |
-| `operou_12_meses` | Operou 12 Meses | texto | Indicador de operação nos últimos 12 meses | S (sim), N (não) | todo |
+| `codigo_investidor` | `Codigo do Investidor` | texto | Código identificador do investidor, numérico e sem zeros à esquerda; o mesmo código liga o cadastro às operações e pode repetir quando o investidor tem cadastro em mais de uma instituição. | — | — |
+| `data_adesao` | `Data de Adesao` | data | Data de adesão do investidor ao Tesouro Direto. A fonte atribui 1900-01-01 a pessoas jurídicas cadastradas. | — | — |
+| `estado_civil` | `Estado Civil` | texto | Estado civil do investidor, como a fonte publica (por exemplo, Solteiro(a), Casado(a) com brasileiro(a) nato(a), União estável); Não se aplica para instituições de caridade. | — | — |
+| `sexo` | `Genero` | texto | Sexo do investidor: M (masculino), F (feminino) ou N (não se aplica, instituições de caridade). | — | — |
+| `profissao` | `Profissao` | texto | Profissão do investidor, texto livre padronizado pela fonte, em maiúsculas e sem acento; Não se aplica para instituições de caridade. | — | — |
+| `idade_investidor` | `Idade` | inteiro | Idade do investidor na data da extração. A fonte publica três dígitos com zeros à esquerda (061); registros 000 (ou 00*) têm erro de cadastro, segundo a fonte, e valem 0 aqui. | anos | — |
+| `sigla_uf` | `UF do Investidor` | texto | Sigla da unidade da federação do investidor (duas letras). A fonte traz dois espaços em raros registros, que viram nulo. | — | — |
+| `nome_municipio` | `Cidade do Investidor` | texto | Nome do município do investidor, em maiúsculas e sem acento, como a fonte publica (até 30 posições). | — | — |
+| `nome_pais` | `Pais do Investidor` | texto | Nome do país do investidor, como a fonte publica (BRASIL em todos os registros observados). | — | — |
+| `conta_ativa` | `Situacao da Conta` | lógico | Verdadeiro quando a conta do investidor está ativa (A na fonte) e falso quando está desativada (D). Reflete a data da extração, não a da adesão. | — | — |
+| `operou_ultimos_12_meses` | `Operou 12 Meses` | lógico | Verdadeiro quando o investidor realizou alguma operação nos 12 meses anteriores à data da extração (S na fonte) e falso caso contrário (N). | — | — |
 
 ## No lake
 
 - Dataset `tesouro-direto/investidores-do-tesouro-direto`, particionado por `periodo`: `periodo=ate-2017`, `periodo=2018`, … `periodo=2026`, um Parquet por arquivo.
 - O valor da partição vem do **nome do arquivo** (`…-de-2019@…csv` vira `periodo=2019`; `…-ate-2017@…csv` vira `periodo=ate-2017`), nunca do conteúdo. Como `ate-2017` não é número, a partição é texto neste dataset.
-- Renomeação: `Idade` vira `idade_do_investidor`. As demais colunas só têm o cabeçalho normalizado.
-- Todas as colunas são texto. Nulos na amostra de três arquivos: `uf_do_investidor` com 1 vazio (o texto `  `), `cidade_do_investidor` com 8 vazios.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/investidores-do-tesouro-direto.columns.toml`), que também guarda o nome de cada coluna na fonte (`Genero` vira `sexo`, `UF do Investidor` vira `sigla_uf`, `Cidade do Investidor` vira `nome_municipio`, `Situacao da Conta` vira o lógico `conta_ativa`). Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
+- Nulos: dois espaços em `sigla_uf` (raros registros na fonte) viram nulo, por sentinela declarada no contrato; `nome_municipio` fica nulo quando a fonte o deixa vazio. Os 69.431.110 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (conferido em 2026-12-17).
 - Não há chave: o mesmo código se repete (ver Conteúdo).
 
 ## Cuidados de uso
 
 - **Dados individuais.** Cada linha é um investidor. O código é numérico e a fonte não traz nome nem CPF, mas a combinação de cidade, idade, profissão e data de adesão pode ser identificadora; trate como dado pessoal.
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (`data_de_adesao` em `DD/MM/AAAA`).
+- **Tipos.** O Parquet é tipado (veja a tabela Variáveis): datas são `date`, quantidades e valores em reais são `decimal` exatos (somam sem erro de arredondamento) e a idade é inteira (a fonte publica três dígitos com zeros à esquerda) e `conta_ativa` e `operou_ultimos_12_meses` são lógicos (`A`/`D` e `S`/`N` na fonte). Um valor fora do formato declarado derruba a conversão do arquivo; só uma fração mínima (0,1%) vira nulo, e a contagem fica no rodapé do Parquet (`quantilica.cast_nulls`).
 - **Linhas repetidas.** O mesmo código aparece em mais de uma linha (1.555.335 códigos na amostra de três arquivos), e há linhas idênticas (137.400). Para contar investidores, conte códigos distintos, não linhas.
 - **Data 1900 e idade 000.** 821.380 linhas do arquivo `ate-2017` têm adesão em 1900; 3.230 têm idade `000` (conferido em 2026-11-10). A fonte documenta o 1900 (pessoas jurídicas) e a idade com `00*` (erro de cadastro).
 - **Idades implausíveis.** 81 linhas têm idade acima de 110 anos.
@@ -132,7 +132,7 @@ inv = pl.scan_parquet(
 )
 por_periodo = (
     inv.group_by("periodo")
-    .agg(pl.col("codigo_do_investidor").n_unique().alias("investidores"))
+    .agg(pl.col("codigo_investidor").n_unique().alias("investidores"))
     .sort("periodo")
     .collect()
 )

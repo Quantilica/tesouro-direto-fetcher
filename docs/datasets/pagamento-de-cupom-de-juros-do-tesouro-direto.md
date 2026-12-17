@@ -12,11 +12,11 @@ dataset:
   unidade: "resgate de um título (tipo e vencimento) em uma data"
   granularidade: {espacial: "Brasil", temporal: "dia"}
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um arquivo com toda a série"
-  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, vencimento_do_titulo, data_resgate], colunas: 6}
+  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, data_resgate], colunas: 6}
   unidades_de_medida:
-    pu: "R$ por título"
-    quantidade: "títulos"
-    valor: "R$"
+    valor_unitario_titulo: "R$ por título"
+    quantidade_titulos: "títulos"
+    valor_resgate: "R$"
   dados_pessoais: "nenhum"
   eras: []
   revisado_em: "2026-11-10"
@@ -48,9 +48,9 @@ Os três arquivos de resgates (cupom, recompras e vencimentos) vêm do mesmo con
 | Formato bruto | CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um arquivo com toda a série |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `tipo_titulo`, `vencimento_do_titulo`, `data_resgate` |
+| Chave | `tipo_titulo`, `data_vencimento_titulo`, `data_resgate` |
 | Colunas | 6 |
-| Unidades de medida | `pu`: R$ por título; `quantidade`: títulos; `valor`: R$ |
+| Unidades de medida | `valor_unitario_titulo`: R$ por título; `quantidade_titulos`: títulos; `valor_resgate`: R$ |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
 | Revisado em | 2026-11-10 |
@@ -71,22 +71,22 @@ Os três arquivos de resgates (cupom, recompras e vencimentos) vêm do mesmo con
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `tipo_titulo` | Tipo Titulo | texto | Nome do tipo de título | Selic, Prefixado, Prefixado com Juros Semestrais, IPCA+, IPCA+ com Juros Semestrais, IGPM+ com Juros Semestrais, EducA+ e outros | todo |
-| `vencimento_do_titulo` | Vencimento do Titulo | texto | Data de vencimento do título | DD/MM/AAAA | todo |
-| `data_resgate` | Data Resgate | texto | Data do pagamento do cupom (nome da coluna na fonte: Data Resgate; a descrição da fonte chama a coluna de Data Venda) | DD/MM/AAAA | todo |
-| `pu` | PU | texto | Preço unitário do cupom; Valor dividido por Quantidade pode diferir por truncamento | R$, vírgula decimal | todo |
-| `quantidade` | Quantidade | texto | Quantidade de títulos do resgate | títulos, vírgula decimal | todo |
-| `valor` | Valor | texto | Volume financeiro do resgate: PU multiplicado pela quantidade | R$, vírgula decimal | todo |
+| `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título que pagou cupom de juros, como a fonte publica. | — | — |
+| `data_vencimento_titulo` | `Vencimento do Titulo` | data | Data de vencimento do título que pagou cupom de juros. | — | — |
+| `data_resgate` | `Data Resgate` | data | Data do pagamento do cupom de juros. | — | — |
+| `valor_unitario_titulo` | `PU` | decimal | Preço unitário (PU) do cupom de juros pago por título, em reais, com seis casas decimais. | R$ por título | — |
+| `quantidade_titulos` | `Quantidade` | decimal | Quantidade de títulos que pagaram cupom de juros, com duas casas decimais. | títulos | — |
+| `valor_resgate` | `Valor` | decimal | Valor financeiro pago em cupons de juros na data, em reais, com duas casas decimais. | R$ | — |
 
 ## No lake
 
 - Dataset `tesouro-direto/pagamento-de-cupom-de-juros-do-tesouro-direto`, sem partição.
-- Chave natural (amostra de 2026-11-10): `tipo_titulo`, `vencimento_do_titulo`, `data_resgate`, sem repetição.
-- Todas as colunas são texto; só o cabeçalho é normalizado. Sem nulos na amostra.
+- Chave natural (amostra de 2026-11-10): `tipo_titulo`, `data_vencimento_titulo`, `data_resgate`, sem repetição.
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
 
 ## Cuidados de uso
 
-- **Tudo é texto.** O conversor não converte tipos: datas continuam `DD/MM/AAAA`, números usam vírgula decimal (`18168,832736`). Converta antes de ordenar ou somar; ordenar as datas como texto não segue o calendário (conferido em 2026-11-10: o menor texto de `vencimento_do_titulo` do estoque é `01/01/2006`, o maior é `21/01/2004`).
+- **Tipos.** O Parquet é tipado (veja a tabela Variáveis): datas são `date`, quantidades e valores em reais são `decimal` exatos (somam sem erro de arredondamento) e os códigos continuam texto. Um valor fora do formato declarado derruba a conversão do arquivo; só uma fração mínima (0,1%) vira nulo, e a contagem fica no rodapé do Parquet (`quantilica.cast_nulls`).
 - **Só títulos com juros semestrais.** Aparecem três tipos (IPCA+ com Juros Semestrais, Prefixado com Juros Semestrais, IGPM+ com Juros Semestrais).
 - **Início diferente do declarado.** Os metadados indicam o primeiro cupom em 2012-07-02; o arquivo tem registros desde 2005-06-01 (conferido em 2026-11-10).
 - **Amostra pequena.** São 439 linhas; cuidado com leitura de séries.
@@ -104,8 +104,8 @@ cupons = pl.scan_parquet(
 )
 por_ano = (
     cupons.with_columns(
-        pl.col("data_resgate").str.to_date("%d/%m/%Y").dt.year().alias("ano"),
-        pl.col("valor").str.replace(",", ".").cast(pl.Float64).alias("valor_rs"),
+        pl.col("data_resgate").dt.year().alias("ano"),
+        pl.col("valor_resgate").cast(pl.Float64).alias("valor_rs"),
     )
     .group_by("ano")
     .agg((pl.col("valor_rs").sum() / 1e6).alias("milhoes"))
