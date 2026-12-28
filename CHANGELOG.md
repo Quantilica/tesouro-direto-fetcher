@@ -5,7 +5,7 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [6.0.0] - 2026-12-28
 
 ### Adicionado
 
@@ -16,10 +16,15 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
 - **BREAKING (para quem lê o lake): o Parquet passa a ser tipado e os nomes das colunas mudam** (`contract_version` 2, `quantilica.schema_version` 2). Datas viram `date`, quantidades e valores em reais viram `decimal` exato, taxas viram `float64`, `idade` vira `int32` e os indicadores `S`/`N` e `A`/`D` viram lógicos. Exemplos de nomes: `codigo_do_investidor` → `codigo_investidor`, `vencimento_do_titulo` → `data_vencimento_titulo`, `valor_da_operacao` → `valor_operacao`, `pu` → `valor_unitario_titulo`, `uf_do_investidor` → `sigla_uf`, `situacao_da_conta` → `conta_ativa`. Um lake gerado por versões anteriores precisa ser reconstruído (`convert --force` não basta: misturaria colunas antigas e novas).
 - Uma coluna do CSV que o contrato não declara faz a conversão do arquivo falhar, com o nome da coluna na mensagem; antes ela era gravada como texto.
-- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `SCHEMA_VERSION`): os pisos são `quantilica-analytics>=0.22.1` (era 0.16.0) e `quantilica-core>=0.36.0` (era 0.30.0). No grupo `dev`, `typer` sobe para 0.15.4 (a 0.15.0 a 0.15.3 não funcionam com o `click` atual: `--help` falha com `Parameter.make_metavar() missing 1 required positional argument: 'ctx'`) e `quantilica-core[docs]` para 0.36.0.
 - A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que a coluna que falhou apareça.
 - Os dados de teste saíram de `tests/data/` para `tests/fixtures/`.
 - `make_plots.py` virou `scripts/make_plots.py` e grava em `docs/plots/` (antes `plots/` na raiz).
+- O índice próprio do pacote passa a vir antes do PyPI na resolução do `uv`: o que o índice hospeda vem só dele (um homônimo registrado no PyPI não é escolhido) e o que ele não hospeda cai no PyPI.
+- Publicação: a tag precisa ser a versão do `pyproject.toml` e a suíte (matriz completa, `pyright` bloqueante) tem de passar antes de compilar e publicar; o build atesta a procedência (SLSA) de wheel e sdist e publica o `METADATA` do wheel (PEP 658).
+- CI: o push e o PR rodam Python 3.12 e 3.14 (a matriz completa, com o 3.13, fica na tag e no agendamento); o `ruff` ganha teto de complexidade (o código que já passava do limite fica listado e a lista só diminui); os hooks de `pre-commit` e `pre-push` usam o `ruff` já instalado, sem `uv run`.
+- O Dependabot passa a agrupar as atualizações das Actions numa só proposta (mensal, uma aberta por vez); a verificação de dependências do `uv` sai da configuração.
+- README e `docs/README.md` descrevem o Parquet tipado e o contrato de colunas (antes diziam que todas as colunas eram texto).
 
 ## [5.3.2] - 2026-12-07
 
