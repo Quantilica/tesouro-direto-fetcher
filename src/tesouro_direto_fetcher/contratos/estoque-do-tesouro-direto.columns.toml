@@ -2,7 +2,7 @@
 
 [dataset]
 id = "estoque-do-tesouro-direto"
-contract_version = 2
+contract_version = 3
 colunas_extras = "erro"
 
 [[coluna]]
@@ -22,15 +22,13 @@ obrigatoria = true
 chave_cruzamento = true
 descricao = "Data de vencimento do título."
 
-# O motor ainda não tem parser para MM/AAAA (formatos: dmy, ymd, aaaamm, mmm-aaaa,
-# serial_excel), então o mês fica como texto. Quando o parser existir, a coluna vira
-# `competencia` (date, primeiro dia do mês) e este contrato sobe de versão.
 [[coluna]]
-nome = "mes_estoque"
+nome = "competencia"
 nome_na_fonte = ["Mes Estoque"]
-tipo = "string"
+tipo = "date"
+formato = "mmaaaa"
 obrigatoria = true
-descricao = "Mês de referência do estoque, como texto MM/AAAA (por exemplo, 07/2021). Fica como texto porque o motor de conversão ainda não lê datas de mês e ano nesse formato; ordene por ano e mês, não pelo texto."
+descricao = "Mês de referência do estoque, como o primeiro dia do mês (`2021-07-01` para o `07/2021` da fonte). Até a versão 6.0.0 do fetcher esta coluna se chamava `mes_estoque` e era o texto `MM/AAAA`."
 
 [[coluna]]
 nome = "valor_unitario_titulo"

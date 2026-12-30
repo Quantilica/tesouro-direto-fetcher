@@ -1,7 +1,7 @@
 {
   "fonte": "tesouro-direto",
   "dataset": "estoque-do-tesouro-direto",
-  "gerado_em": "2026-12-17T10:03:39+00:00",
+  "gerado_em": "2026-12-30T14:11:44+00:00",
   "particoes": [],
   "colunas": [
     {
@@ -17,9 +17,9 @@
       ]
     },
     {
-      "nome": "mes_estoque",
+      "nome": "competencia",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {

@@ -36,4 +36,4 @@ O `tesouro-direto-fetcher` coleta oito conjuntos de dados abertos do Tesouro Dir
 
 O nome do título nem sempre é o mesmo entre arquivos: o RendA+ aparece como `Tesouro Renda+ Aposentadoria Extra` no arquivo de taxas e como `Tesouro RendA+` nos demais.
 
-As colunas chegam ao lake tipadas, com nomes descritivos em português: datas como `date`, quantidades e valores em reais como `decimal` exato, taxas como `float64` e indicadores `S`/`N` como lógicos. O dicionário de cada coluna (nome na fonte, tipo, descrição e unidade) está na tabela Variáveis de cada página e deriva do contrato de colunas do fetcher. Única exceção: `mes_estoque` (`MM/AAAA`) segue como texto no estoque.
+As colunas chegam ao lake tipadas, com nomes descritivos em português: datas como `date`, quantidades e valores em reais como `decimal` exato, taxas como `float64` e indicadores `S`/`N` como lógicos. O dicionário de cada coluna (nome na fonte, tipo, descrição e unidade) está na tabela Variáveis de cada página e deriva do contrato de colunas do fetcher. O mês do estoque (`MM/AAAA` na fonte) é `competencia`, `date` no primeiro dia do mês.

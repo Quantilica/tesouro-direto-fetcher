@@ -121,7 +121,7 @@ Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.colu
 - Uma coluna do CSV que o contrato não declara **faz a conversão do arquivo falhar**, com o nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de reconverter.
 - Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas; abaixo disso vira nulo e é contado no rodapé.
 - Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos, sem `--force`.
-- Única coluna que ainda não é tipada: `mes_estoque` (`MM/AAAA`) no estoque, porque o conversor não lê mês e ano nesse formato; segue como texto.
+- Todas as colunas são tipadas: o mês do estoque (`MM/AAAA`) é `competencia`, `date` no primeiro dia do mês.
 
 A conversão é idempotente: um CSV cujo `sha256` já está no lake é pulado, e uma nova publicação do mesmo período (ou retrato) substitui o Parquet anterior em vez de acumular arquivos. CSVs sem as colunas esperadas (por exemplo, uma página HTML de erro salva como CSV) são recusados e listados no relatório final, e o comando sai com código 1.
 

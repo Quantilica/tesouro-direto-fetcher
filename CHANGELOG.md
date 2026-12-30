@@ -5,6 +5,13 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/lang/pt-BR/).
 
+## [Unreleased]
+
+### Alterado
+
+- **BREAKING (para quem lê o lake): `estoque-do-tesouro-direto`: `mes_estoque` (texto `MM/AAAA`) vira `competencia` (`date`, primeiro dia do mês).** O motor de conversão já lia `MM/AAAA` (formato `mmaaaa`), então o contrato passa a declará-lo e a coluna ganha o nome do glossário do lake (`competencia`). Contrato em versão 3. O texto original não precisa de coluna irmã: `07/2021` e `2021-07-01` guardam a mesma informação. Mapa de renomeação para o catálogo do portal: `mes_estoque` para `competencia`. Quem lia `mes_estoque` troca o nome e deixa de converter o texto (`str.to_date("%m/%Y")`); o lake só muda quando o `estoque-do-tesouro-direto` for reconstruído (um só Parquet; `convert` reconverte sozinho, porque o contrato mudou). Nenhum outro dataset muda, e nenhum mart do `quantilica-pipelines` lê o estoque. Não exige piso novo do `quantilica-analytics` (o `mmaaaa` já existe no piso atual, 0.22.1).
+- A chave natural do estoque passa a ser `tipo_titulo`, `data_vencimento_titulo` e `competencia`.
+
 ## [6.0.0] - 2026-12-28
 
 ### Adicionado

@@ -32,6 +32,9 @@ from tesouro_direto_fetcher.lake import (  # noqa: E402
 )
 
 DATE = "date32[day]"
+
+# Contratos que subiram de versão; os demais seguem em 2.
+CONTRACT_VERSION = {"estoque-do-tesouro-direto": 3}
 DEC2 = "decimal128(18, 2)"
 DEC6 = "decimal128(18, 6)"
 
@@ -140,14 +143,14 @@ CASES = (
         schema={
             "tipo_titulo": "string",
             "data_vencimento_titulo": DATE,
-            "mes_estoque": "string",
+            "competencia": DATE,
             "valor_unitario_titulo": DEC6,
             "quantidade_titulos": DEC2,
             "valor_estoque": DEC2,
         },
         first_row={
             "data_vencimento_titulo": date(2035, 5, 15),
-            "mes_estoque": "07/2021",
+            "competencia": date(2021, 7, 1),
             "valor_unitario_titulo": Decimal("1783.099231"),
             "quantidade_titulos": Decimal("5212179.92"),
             "valor_estoque": Decimal("9293834007.18"),
@@ -329,7 +332,7 @@ def test_contract_is_packaged_and_found_by_importlib_resources(
 
     assert isinstance(contract, DataContract)
     assert contract.dataset_id == dataset_id
-    assert contract.version == 2
+    assert contract.version == CONTRACT_VERSION.get(dataset_id, 2)
     assert contract.conformado
     assert contract.colunas_extras == "erro"
     assert contrato(dataset_id) is contract  # cached
@@ -424,7 +427,9 @@ def test_footer_records_schema_contract_and_converter(
         for k, v in (pq.read_schema(parquet).metadata or {}).items()
     }
     assert meta["quantilica.schema_version"] == "2"
-    assert meta["quantilica.contract.version"] == "2"
+    assert meta["quantilica.contract.version"] == str(
+        CONTRACT_VERSION.get(case.dataset_id, 2)
+    )
     assert meta["quantilica.contract.id"] == case.dataset_id
     assert meta["quantilica.source_id"] == SOURCE_ID
     assert meta["quantilica.dataset_id"] == case.dataset_id
@@ -437,7 +442,7 @@ def test_footer_records_schema_contract_and_converter(
         (lake / SOURCE_ID / case.dataset_id / "_dataset.json").read_text()
     )
     assert descriptor["schema_version"] == 2
-    assert descriptor["contract_version"] == 2
+    assert descriptor["contract_version"] == CONTRACT_VERSION.get(case.dataset_id, 2)
     assert descriptor["dataset_id"] == case.dataset_id
 
 
@@ -565,6 +570,47 @@ def test_unknown_flag_value_is_a_cast_failure(tmp_path: Path) -> None:
     assert result.converted == 0
     assert len(result.errors) == 1
     assert "conta_ativa" in result.errors[0]
+
+
+def test_stock_month_is_read_as_the_first_day_of_the_month(tmp_path: Path) -> None:
+    case = CASES[2]
+    rows = [
+        "Tesouro Selic;01/03/2027;" + mes + ";10698,130000;1,00;10698,13"
+        for mes in ("01/2004", "07/2021", "12/2026")
+    ]
+    csv = "\n".join((case.header, *rows)) + "\n"
+
+    result, lake = _convert(tmp_path, case, csv=csv)
+
+    assert result.errors == []
+    [parquet] = _parquets(lake, case.dataset_id)
+    table = pq.read_table(parquet)
+    assert str(table.schema.field("competencia").type) == DATE
+    assert table.column("competencia").to_pylist() == [
+        date(2004, 1, 1),
+        date(2021, 7, 1),
+        date(2026, 12, 1),
+    ]
+    assert "mes_estoque" not in table.schema.names
+
+
+def test_stock_month_outside_the_format_is_a_cast_failure(tmp_path: Path) -> None:
+    case = CASES[2]
+    rows = [
+        f"Tesouro Selic;01/03/2027;07/2021;10698,13;{i},00;10698,13"
+        for i in range(2000)
+    ]
+    rows.append("Tesouro Selic;01/03/2027;13/2021;10698,13;1,00;10698,13")
+    csv = "\n".join((case.header, *rows)) + "\n"
+
+    result, lake = _convert(tmp_path, case, csv=csv)
+
+    assert result.errors == []  # 1 em 2.001: abaixo de max_invalid_frac
+    [parquet] = _parquets(lake, case.dataset_id)
+    table = pq.read_table(parquet)
+    assert table.column("competencia").null_count == 1
+    meta = {k.decode(): v.decode() for k, v in pq.read_schema(parquet).metadata.items()}
+    assert json.loads(meta["quantilica.cast_nulls"]) == {"competencia": 1}
 
 
 # --- the source grows a column --------------------------------------------------------

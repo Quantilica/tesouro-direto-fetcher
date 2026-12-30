@@ -12,14 +12,14 @@ dataset:
   unidade: "estoque de um título (tipo e vencimento) em um mês"
   granularidade: {espacial: "Brasil", temporal: "mês"}
   formato_bruto: "CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série"
-  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, mes_estoque], colunas: 6}
+  lake: {estado: convertido, particoes: [], chave: [tipo_titulo, data_vencimento_titulo, competencia], colunas: 6}
   unidades_de_medida:
     valor_unitario_titulo: "R$ por título"
     quantidade_titulos: "títulos"
     valor_estoque: "R$"
   dados_pessoais: "nenhum"
   eras: []
-  revisado_em: "2026-11-10"
+  revisado_em: "2026-12-30"
   versao_fetcher: "5.0.0"
 ---
 
@@ -48,12 +48,12 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 | Formato bruto | CSV em UTF-8, separador ponto e vírgula, decimal com vírgula, datas DD/MM/AAAA; um único arquivo com toda a série |
 | Estado no lake | convertido |
 | Partições | — |
-| Chave | `tipo_titulo`, `data_vencimento_titulo`, `mes_estoque` |
+| Chave | `tipo_titulo`, `data_vencimento_titulo`, `competencia` |
 | Colunas | 6 |
 | Unidades de medida | `valor_unitario_titulo`: R$ por título; `quantidade_titulos`: títulos; `valor_estoque`: R$ |
 | Dados pessoais | nenhum |
 | Eras | nenhuma |
-| Revisado em | 2026-11-10 |
+| Revisado em | 2026-12-30 |
 | Versão do fetcher | 5.0.0 |
 
 ## Origem e coleta
@@ -75,7 +75,7 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 |---|---|---|---|---|---|
 | `tipo_titulo` | `Tipo Titulo` | texto | Nome do tipo de título em estoque, como a fonte publica (por exemplo, Tesouro Selic, Tesouro IPCA+, Tesouro Educa+). | — | — |
 | `data_vencimento_titulo` | `Vencimento do Titulo` | data | Data de vencimento do título. | — | — |
-| `mes_estoque` | `Mes Estoque` | texto | Mês de referência do estoque, como texto MM/AAAA (por exemplo, 07/2021). Fica como texto porque o motor de conversão ainda não lê datas de mês e ano nesse formato; ordene por ano e mês, não pelo texto. | — | — |
+| `competencia` | `Mes Estoque` | data | Mês de referência do estoque, como o primeiro dia do mês (`2021-07-01` para o `07/2021` da fonte). Até a versão 6.0.0 do fetcher esta coluna se chamava `mes_estoque` e era o texto `MM/AAAA`. | — | — |
 | `valor_unitario_titulo` | `PU` | decimal | Preço unitário (PU) do título no mês, em reais, com seis casas decimais. O estoque usa a metodologia da Dívida Pública Federal: os juros são acumulados pela taxa de emissão, sem marcação a mercado. | R$ por título | — |
 | `quantidade_titulos` | `Quantidade` | decimal | Quantidade de títulos em estoque, com duas casas decimais. | títulos | — |
 | `valor_estoque` | `Valor Estoque` | decimal | Valor financeiro do estoque, em reais, com duas casas decimais. | R$ | — |
@@ -83,14 +83,14 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 ## No lake
 
 - Dataset `tesouro-direto/estoque-do-tesouro-direto`, sem partição: um Parquet `estoque-do-tesouro-direto.parquet`.
-- Chave natural (conferida na amostra de 2026-11-10, 9.134 linhas, sem repetição): `tipo_titulo`, `data_vencimento_titulo`, `mes_estoque`.
+- Chave natural (conferida na amostra de 2026-11-10, 9.134 linhas, sem repetição): `tipo_titulo`, `data_vencimento_titulo`, `competencia`.
 - Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/<dataset_id>.columns.toml`), que também guarda o nome de cada coluna na fonte. Uma coluna nova na fonte faz a conversão falhar até o contrato declará-la.
-- `mes_estoque` (`MM/AAAA`) fica como texto: o conversor ainda não lê mês e ano nesse formato.
+- `competencia` é o mês do estoque como `date`, o primeiro dia do mês (`07/2021` da fonte vira `2021-07-01`); a coluna se chamava `mes_estoque` e era texto até a versão 6.0.0 do fetcher.
 - Nulos: nenhum na amostra (0 vazios nas seis colunas).
 
 ## Cuidados de uso
 
-- **Mês como texto.** `mes_estoque` continua `MM/AAAA` (por exemplo, `07/2021`); ordenar pelo texto não segue o calendário, então converta com `str.to_date("%m/%Y")` ou ordene por ano e mês.
+- **Mês é o primeiro dia do mês.** `competencia` é `date` (`2021-07-01` para `07/2021`), então ordena e filtra pelo calendário. Quem lia `mes_estoque` (texto `MM/AAAA`) troca pelo nome novo; um mês fora do formato (`13/2021`) viraria nulo e entraria em `quantilica.cast_nulls`, e nenhum aparece nos 9.252 registros do lake.
 - **O nome do título varia entre arquivos.** Neste arquivo o RendA+ aparece como `Tesouro RendA+` e o Educa+ como `Tesouro Educa+` (conferido em 2026-11-10). Uniformize antes de cruzar os datasets.
 - **Estoque não é preço de mercado.** Valor calculado com os juros acumulados pela taxa de emissão; não use como valor de mercado da carteira.
 - **O último mês pode estar defasado.** Em 2026-11-10 o arquivo ia até 2026-08, coerente com a divulgação no segundo mês seguinte.
@@ -99,7 +99,7 @@ O estoque usa a metodologia do estoque da Dívida Pública Federal: os juros sã
 
 ## Exemplos
 
-Estoque total por mês (R$ bilhões); o mês ainda é texto `MM/AAAA`:
+Estoque total por mês (R$ bilhões):
 
 ```python
 import polars as pl
@@ -107,12 +107,11 @@ import polars as pl
 estoque = pl.scan_parquet("lake/tesouro-direto/estoque-do-tesouro-direto/*.parquet")
 serie = (
     estoque.with_columns(
-        pl.col("mes_estoque").str.to_date("%m/%Y", strict=False).alias("mes"),
         (pl.col("valor_estoque").cast(pl.Float64) / 1e9).alias("bi"),
     )
-    .group_by("mes")
+    .group_by("competencia")
     .agg(pl.col("bi").sum())
-    .sort("mes")
+    .sort("competencia")
     .collect()
 )
 ```
