@@ -1,6 +1,6 @@
 [project]
 name = "tesouro-direto-fetcher"
-version = "6.0.0"
+version = "7.0.0"
 description = "Easly download & read brazilian Tesouro Direto's data"
 readme = "README.md"
 authors = [
