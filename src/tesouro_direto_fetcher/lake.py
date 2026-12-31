@@ -17,14 +17,13 @@ error; so is a value that does not parse, beyond the contract's tolerance.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
-from functools import cache
-from importlib import resources
+from dataclasses import dataclass
 from pathlib import Path
 
 try:
     import duckdb
-    from quantilica.analytics.lake import LakeError, LakeWriter
+    from quantilica.analytics.lake import ConvertResult, LakeError, LakeWriter
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.schema import DataContract
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -56,11 +55,8 @@ PARTITION_KEY = "periodo"
 _PERIODO = re.compile(r"-(?P<kind>ate|de)-(?P<year>\d{4})$")
 
 CONTRACTS_PACKAGE = "tesouro_direto_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
 
@@ -71,16 +67,7 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 @dataclass(frozen=True)
@@ -146,15 +133,6 @@ _BY_NAME = {
 }
 
 
-@dataclass
-class ConvertResult:
-    """Counts of a conversion run; ``errors`` holds one message per failure."""
-
-    converted: int = 0
-    skipped: int = 0
-    errors: list[str] = field(default_factory=list)
-
-
 def periodo_from_name(path: Path | str) -> str | None:
     """Return the ``periodo`` partition value for a raw file, if its name has one.
 
@@ -168,15 +146,8 @@ def periodo_from_name(path: Path | str) -> str | None:
     return f"ate-{year}" if match["kind"] == "ate" else year
 
 
-def _one_line(exc: BaseException, limit: int = 600) -> str:
-    """The error message on one line, so a cast failure keeps its column and examples.
-
-    The writer's message for a failed cast lists the columns on the lines after the
-    first; keeping only the first would hide which column broke.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+#: Corte, em caracteres, da mensagem de erro no relatório da conversão.
+ERROR_LIMIT = 600
 
 
 class LakeConverter:
@@ -271,7 +242,7 @@ class LakeConverter:
                         converter=f"tesouro-direto-fetcher {__version__}",
                     )
                 except (LakeError, OSError, duckdb.Error) as exc:
-                    result.errors.append(f"{path.name}: {_one_line(exc)}")
+                    result.errors.append(f"{path.name}: {one_line(exc, ERROR_LIMIT)}")
                     continue
                 if written.status == "skipped":
                     result.skipped += 1

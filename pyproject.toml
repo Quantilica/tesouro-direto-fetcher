@@ -21,7 +21,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "quantilica-core>=0.36.0",
+    # 0.40.0: quantilica.core.standalone, lazy_convert e testing.
+    "quantilica-core>=0.40.0",
 ]
 
 [project.urls]
@@ -45,12 +46,13 @@ analysis = [
     # 0.22.1: o conversor usa o contrato de colunas tipado (DataContract.from_toml e
     # write_duckdb(contract=)), que chegou na 0.22.0; a 0.22.1 corrige o piso do
     # quantilica-core (0.36.0) e do polars (1.37.0) que a 0.22.0 declarava.
-    "quantilica-analytics>=0.22.1",
+    # 0.25.0: quantilica.analytics.lake_comum (load_packaged_contract, one_line).
+    "quantilica-analytics>=0.25.0",
 ]
 
 [dependency-groups]
 dev = [
-    "quantilica-core[docs]>=0.36.0",
+    "quantilica-core[docs]>=0.40.0",
     "pyright>=1.1.400",
     "pytest-cov>=7.1",
     "ruff>=0.9.0",

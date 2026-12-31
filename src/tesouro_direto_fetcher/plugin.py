@@ -9,6 +9,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from quantilica.cli.sdk import FetcherApp
+from quantilica.core.lazy_convert import lazy_lake_convert
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
@@ -211,28 +212,11 @@ fetcher = FetcherApp(
 app = fetcher.app
 
 
-def convert(
-    input_dir: Path,
-    lake_dir: Path,
-    *,
-    dataset: list[str] | None = None,
-    force: bool = False,
-) -> Any:
-    """Convert the raw microdata under ``input_dir`` into the lake at ``lake_dir``.
-
-    The lake module needs the ``analysis`` extra, so it is imported on demand;
-    a missing extra raises an ``ImportError`` with an actionable message,
-    handled by the ``convert`` and ``pipeline`` commands.
-    """
-    try:
-        from tesouro_direto_fetcher import lake
-    except ImportError as exc:
-        raise ImportError(
-            "Conversão para o lake requer o extra 'analysis'. "
-            "Instale com: quantilica install tesouro-direto --extra analysis"
-        ) from exc
-
-    return lake.converter.convert(input_dir, lake_dir, datasets=dataset, force=force)
+convert = lazy_lake_convert(
+    "tesouro_direto_fetcher",
+    install_name="tesouro-direto",
+    doc="Convert the raw microdata under ``input_dir`` into the lake at ``lake_dir``.",
+)
 
 
 fetcher.command_convert(convert)
